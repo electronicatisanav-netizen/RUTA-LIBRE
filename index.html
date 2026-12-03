@@ -1391,6 +1391,14 @@
     <button onclick="cerrarM('mPas')" style="background:none;border:none;color:var(--tm);font-size:13px;cursor:pointer;width:100%;text-align:center;font-family:'Inter',sans-serif">Cancelar</button>
   </div>
 </div>
+<script>
+// Cuando llega una versión nueva, la app se recarga sola (evita celulares con la versión vieja)
+if('serviceWorker' in navigator){
+  const habia=!!navigator.serviceWorker.controller;let recargando=false;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(habia&&!recargando){recargando=true;location.reload();}});
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')navigator.serviceWorker.getRegistration().then(r=>r?.update()).catch(()=>{});});
+}
+</script>
 <script type="module">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
 import{getFirestore,doc,setDoc,getDoc,getDocs,deleteDoc,collection,onSnapshot,updateDoc,addDoc,query,where,orderBy,limit,serverTimestamp,Timestamp}from"https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
@@ -2005,8 +2013,8 @@ function escucharAlertasPas(){
     const div=document.getElementById('alertasPas');
     if(!al.length){div.style.display='none';return;}
     div.style.display='block';
-    div.innerHTML=al.slice(0,2).map(a=>{const isR=a.tipo==='reten';const etq=a.tipo==='sos'||a.esSOS?'🆘 EMERGENCIA':isR?'🚔 RETÉN':a.tipo==='patrulla'?'🚓 PATRULLA':a.tipo==='accidente'?'⚠️ ACCIDENTE':'🚧 NOVEDAD';return `<div style="background:${isR?'rgba(239,68,68,0.08)':'rgba(245,158,11,0.08)'};border:1px solid ${isR?'rgba(239,68,68,0.3)':'rgba(245,158,11,0.3)'};border-radius:var(--rlg);padding:12px;margin-bottom:8px;display:flex;align-items:center;justify-content:space-between"><div><div style="font-size:11px;font-weight:700;color:${isR?'var(--r)':'var(--am)'}">${etq}</div><div style="font-size:14px;font-weight:700">${a.punto}</div></div><button onclick="leerVoz('${a.punto}','${a.tipo}','${a.sentido}')" style="background:none;border:none;font-size:20px;cursor:pointer">🔊</button></div>`;}).join('');
-    actualizarFavicon(al.some(a=>a.tipo==='reten')?'reten':'accidente');
+    div.innerHTML=al.slice(0,2).map(a=>{const isR=a.tipo==='reten'||a.tipo==='patrulla';const etq=a.tipo==='sos'||a.esSOS?'🆘 EMERGENCIA':isR?'🚔 RETÉN DE POLICÍA':a.tipo==='accidente'?'⚠️ ACCIDENTE':'🚧 NOVEDAD';return `<div style="background:${isR?'rgba(239,68,68,0.08)':'rgba(245,158,11,0.08)'};border:1px solid ${isR?'rgba(239,68,68,0.3)':'rgba(245,158,11,0.3)'};border-radius:var(--rlg);padding:12px;margin-bottom:8px;display:flex;align-items:center;justify-content:space-between"><div><div style="font-size:11px;font-weight:700;color:${isR?'var(--r)':'var(--am)'}">${etq}</div><div style="font-size:14px;font-weight:700">${a.punto}</div></div><button onclick="leerVoz('${a.punto}','${a.tipo}','${a.sentido}')" style="background:none;border:none;font-size:20px;cursor:pointer">🔊</button></div>`;}).join('');
+    actualizarFavicon(al.some(a=>a.tipo==='reten'||a.tipo==='patrulla')?'reten':'accidente');
   });
 }
 function renderHero(alertas){

@@ -8,7 +8,7 @@
 // la versión nueva automáticamente la próxima vez que la abran,
 // en vez de quedarse pegados con una copia vieja en caché.
 // NO edites nada más de este archivo salvo que sepas lo que hacés.
-const CACHE_VERSION = 'rutalibre-v17';
+const CACHE_VERSION = 'rutalibre-v18';
 
 // Archivos del "cascarón" de la app — se guardan para que funcione offline.
 // admin-rutalibre.html queda afuera a propósito: el panel admin siempre
@@ -60,7 +60,7 @@ self.addEventListener('fetch', event => {
   if (url.origin !== self.location.origin) return; // deja pasar Firebase, Google Fonts, etc.
 
   event.respondWith(
-    fetch(req)
+    fetch(req,{cache:'no-cache'}) // siempre pregunta al servidor por la versión nueva
       .then(res => {
         const copia = res.clone();
         caches.open(CACHE_VERSION).then(cache => cache.put(req, copia));
