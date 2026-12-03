@@ -137,6 +137,21 @@
     .reten-hero.act .rh-circ{background:rgba(239,68,68,0.15);border-color:var(--r);animation:pr 1.5s infinite}
     .reten-hero .rh-tit{font-family:'Sora',sans-serif;font-size:15px;font-weight:800;margin-bottom:2px}
     .reten-hero .rh-sub{font-size:11px;color:var(--ts)}
+    /* Cajón de retenes: encabezado arriba y botones alargados a todo el ancho */
+    #retenHero.act{order:-1} /* con reportes activos, el cajón sube */
+    #pVia{padding-bottom:220px}
+    #retenHero.mini{padding:10px}
+    #retenHero .hero-gps-hint{grid-column:2}
+    #retenHero .hero-row{flex-direction:column;align-items:stretch;gap:8px}
+    #retenHero .hero-left{display:grid;grid-template-columns:auto 1fr;column-gap:12px;align-items:center;justify-items:start;text-align:left;width:100%;max-width:none;border:none;padding:0}
+    #retenHero .rh-circ{grid-row:1/span 3;width:48px;height:48px;margin:0}
+    #retenHero .hero-right{display:flex;flex-direction:column;align-items:stretch;gap:8px;width:100%;max-width:none;max-height:none;padding:0}
+    #retenHero .hero-right:empty{display:none}
+    #retenHero .flank-item{display:flex;align-items:center;gap:10px;width:100%;box-sizing:border-box;padding:10px 14px 10px 10px;border-radius:28px;text-align:left}
+    #retenHero .flank-item .fp-cnt{flex:none;display:flex;align-items:center;justify-content:center;min-width:36px;height:36px;border-radius:18px;border:2px solid #fff;font-size:17px;margin:0;padding:0 6px}
+    #retenHero .flank-item .fp-punto{flex:1;min-width:0;font-size:16px;color:var(--tp);overflow-wrap:anywhere}
+    #retenHero .flank-item .fp-hora{flex:none;font-size:16px;font-weight:900;color:#111;background:#facc15;border-radius:10px;padding:4px 8px;white-space:nowrap}
+    #retenHero .fp-mas{font-size:12px;font-weight:700;color:var(--ts);text-align:center}
     .conf-txt{font-size:11px;color:var(--ts);margin-top:4px}
     .btn-conf-libre{background:rgba(34,197,94,0.12);border:1px solid rgba(34,197,94,0.3);border-radius:var(--rfl);padding:7px 18px;color:var(--v);font-size:12px;font-weight:700;cursor:pointer;font-family:'Inter',sans-serif;transition:all 0.15s;margin-top:8px}
     .alertas-sec{padding:0 16px}
@@ -1990,7 +2005,7 @@ function escucharAlertasPas(){
     const div=document.getElementById('alertasPas');
     if(!al.length){div.style.display='none';return;}
     div.style.display='block';
-    div.innerHTML=al.slice(0,2).map(a=>{const isR=a.tipo==='reten';return `<div style="background:${isR?'rgba(239,68,68,0.08)':'rgba(245,158,11,0.08)'};border:1px solid ${isR?'rgba(239,68,68,0.3)':'rgba(245,158,11,0.3)'};border-radius:var(--rlg);padding:12px;margin-bottom:8px;display:flex;align-items:center;justify-content:space-between"><div><div style="font-size:11px;font-weight:700;color:${isR?'var(--r)':'var(--am)'}">${isR?'🚔 RETÉN':'⚠️ ACCIDENTE'}</div><div style="font-size:14px;font-weight:700">${a.punto}</div></div><button onclick="leerVoz('${a.punto}','${a.tipo}','${a.sentido}')" style="background:none;border:none;font-size:20px;cursor:pointer">🔊</button></div>`;}).join('');
+    div.innerHTML=al.slice(0,2).map(a=>{const isR=a.tipo==='reten';const etq=a.tipo==='sos'||a.esSOS?'🆘 EMERGENCIA':isR?'🚔 RETÉN':a.tipo==='patrulla'?'🚓 PATRULLA':a.tipo==='accidente'?'⚠️ ACCIDENTE':'🚧 NOVEDAD';return `<div style="background:${isR?'rgba(239,68,68,0.08)':'rgba(245,158,11,0.08)'};border:1px solid ${isR?'rgba(239,68,68,0.3)':'rgba(245,158,11,0.3)'};border-radius:var(--rlg);padding:12px;margin-bottom:8px;display:flex;align-items:center;justify-content:space-between"><div><div style="font-size:11px;font-weight:700;color:${isR?'var(--r)':'var(--am)'}">${etq}</div><div style="font-size:14px;font-weight:700">${a.punto}</div></div><button onclick="leerVoz('${a.punto}','${a.tipo}','${a.sentido}')" style="background:none;border:none;font-size:20px;cursor:pointer">🔊</button></div>`;}).join('');
     actualizarFavicon(al.some(a=>a.tipo==='reten')?'reten':'accidente');
   });
 }
@@ -2359,6 +2374,10 @@ function resolverEstadosPuntos(){
     const prev=retenMap[r.punto];
     if(!prev||t>(prev.ultimaConfirmacion?.seconds||prev.timestamp?.seconds||0))retenMap[r.punto]=r;
   });
+  // Número del botón: todos los reportes y confirmaciones vigentes de ese punto
+  Object.keys(retenMap).forEach(p=>{
+    retenMap[p]={...retenMap[p],total:retenes.filter(r=>r.punto===p).reduce((n,r)=>n+(r.confirmaciones||0)+1,0)};
+  });
   const libreMap={};libres.forEach(l=>libreMap[l.punto]=l);
   const retenesFinal=[],libresFinal=[];
   new Set([...Object.keys(retenMap),...Object.keys(libreMap)]).forEach(p=>{
@@ -2405,14 +2424,15 @@ function renderRetenConfirmado(retenes){
   const hayR=retenes.some(a=>a.tipo!=='patrulla'),hayP=retenes.some(a=>a.tipo==='patrulla');
   circ.textContent=hayR?'🔴':'🚓';
   tit.textContent=hayR&&hayP?'RETÉN Y PATRULLA':hayP?'PATRULLA REPORTADA':'RETÉN CONFIRMADO';sub.textContent=retenes.length>1?retenes.length+' puntos activos':'Reportado por conductores';
-  retenes.forEach(a=>{
+  retenes.slice(0,3).forEach(a=>{
     const seg=a.ultimaConfirmacion?.seconds||a.timestamp?.seconds;
     const hora=seg?new Date(seg*1000).toLocaleTimeString('es-CO',{hour:'2-digit',minute:'2-digit'}):'';
-    const cnt=(a.confirmaciones||0)+1; // +1 porque el reporte original ya cuenta como la primera confirmación
+    const cnt=a.total||(a.confirmaciones||0)+1; // +1 porque el reporte original ya cuenta como la primera confirmación
     const el=document.createElement('div');el.className='flank-item reten';
-    el.innerHTML=`${cnt>1?`<span class="fp-cnt">${cnt}</span>`:''}<span class="fp-punto">${a.tipo==='patrulla'?'🚓 ':''}${a.punto}</span><span class="fp-hora">${hora}</span>`;
+    el.innerHTML=`<span class="fp-cnt">${cnt}</span><span class="fp-punto">${a.tipo==='patrulla'?'🚓 ':''}${a.punto}</span><span class="fp-hora">${hora}</span>`;
     if(right)right.appendChild(el);
   });
+  if(right&&retenes.length>3)right.insertAdjacentHTML('beforeend',`<div class="fp-mas">+${retenes.length-3} punto(s) más</div>`);
 }
 function renderAlertas(alertas){
   const sec=document.getElementById('alertasSec');sec.innerHTML='';
