@@ -2260,7 +2260,12 @@ window.alertaPatrulla=async()=>{
     const{lat,lng}=await ubicacionActual();
     const ciudad=U.ciudad.toLowerCase();
     const previas=await alertasEnRadio(lat,lng,['patrulla']);
-    if(previas.length){toast('🚓 Ya hay una alerta de patrulla activa en este sector');}
+    if(previas.length){
+      const p=previas[0],a=p.data(),otro=a.conductorId!==U.uid;
+      await updateDoc(p.ref,{ultimaConfirmacion:serverTimestamp(),...(otro?{confirmaciones:(a.confirmaciones||0)+1}:{})});
+      try{await deleteDoc(doc(db,'ciudades',ciudad,'confLibrePorPunto',slugPunto(a.punto)));}catch(e){}
+      toast('🚓 Patrulla confirmada en '+a.punto);
+    }
     else{
       let punto;try{punto=await asegurarPunto(lat,lng);}catch(e){punto=await nombreDelLugar(lat,lng);}
       await addDoc(collection(db,'ciudades',ciudad,'alertas'),{tipo:'patrulla',punto,destino:null,sentido:'ambos',nota:'',activa:true,confirmaciones:0,yaPasaron:0,conductorId:U.uid,conductorNombre:U.nombre,lat,lng,radio:RADIO_ALERTA_M,timestamp:serverTimestamp(),ciudad});
@@ -2346,7 +2351,7 @@ function escucharConfLibrePorPunto(){
 // y confirmación de vía libre para el mismo punto: gana el más reciente (exclusión mutua visual).
 function resolverEstadosPuntos(){
   const lim=Date.now()-1800000; // 30 min
-  const retenes=_alertasCache.filter(a=>a.tipo==='reten'&&((a.ultimaConfirmacion?.seconds||a.timestamp?.seconds||0)*1000>lim));
+  const retenes=_alertasCache.filter(a=>(a.tipo==='reten'||a.tipo==='patrulla')&&((a.ultimaConfirmacion?.seconds||a.timestamp?.seconds||0)*1000>lim));
   const libres=Object.values(_confLibreCache).filter(c=>c.ultimaConfirmacion?.seconds*1000>lim);
   const retenMap={};
   retenes.forEach(r=>{
@@ -2397,13 +2402,15 @@ function renderRetenConfirmado(retenes){
     return;
   }
   hero.className='reten-hero mini act';circ.textContent='🔴';
-  tit.textContent='RETÉN CONFIRMADO';sub.textContent=retenes.length>1?retenes.length+' puntos activos':'Reportado por conductores';
+  const hayR=retenes.some(a=>a.tipo!=='patrulla'),hayP=retenes.some(a=>a.tipo==='patrulla');
+  circ.textContent=hayR?'🔴':'🚓';
+  tit.textContent=hayR&&hayP?'RETÉN Y PATRULLA':hayP?'PATRULLA REPORTADA':'RETÉN CONFIRMADO';sub.textContent=retenes.length>1?retenes.length+' puntos activos':'Reportado por conductores';
   retenes.forEach(a=>{
     const seg=a.ultimaConfirmacion?.seconds||a.timestamp?.seconds;
     const hora=seg?new Date(seg*1000).toLocaleTimeString('es-CO',{hour:'2-digit',minute:'2-digit'}):'';
     const cnt=(a.confirmaciones||0)+1; // +1 porque el reporte original ya cuenta como la primera confirmación
     const el=document.createElement('div');el.className='flank-item reten';
-    el.innerHTML=`${cnt>1?`<span class="fp-cnt">${cnt}</span>`:''}<span class="fp-punto">${a.punto}</span><span class="fp-hora">${hora}</span>`;
+    el.innerHTML=`${cnt>1?`<span class="fp-cnt">${cnt}</span>`:''}<span class="fp-punto">${a.tipo==='patrulla'?'🚓 ':''}${a.punto}</span><span class="fp-hora">${hora}</span>`;
     if(right)right.appendChild(el);
   });
 }
@@ -2412,7 +2419,7 @@ function renderAlertas(alertas){
   // De los retenes activos solo se muestra el más reciente como tarjeta grande;
   // el resto ya queda representado dentro del cajón principal de "Retén".
   const retenes=alertas.filter(a=>a.tipo==='reten').sort((a,b)=>(b.timestamp?.seconds||0)-(a.timestamp?.seconds||0));
-  const otros=alertas.filter(a=>a.tipo!=='reten');
+  const otros=alertas.filter(a=>a.tipo!=='reten'&&a.tipo!=='patrulla'); // la patrulla se muestra en el cajón de retenes
   const visibles=[...(retenes[0]?[retenes[0]]:[]),...otros];
   if(visibles.length>1)sec.insertAdjacentHTML('beforeend',`<div style="font-family:'Sora',sans-serif;font-size:13px;font-weight:700;color:var(--ts);margin-bottom:10px;display:flex;align-items:center;justify-content:space-between">Novedades activas <span style="background:var(--r);color:white;border-radius:var(--rfl);padding:2px 8px;font-size:11px">${visibles.length}</span></div>`);
   visibles.forEach(a=>sec.appendChild(mkCard(a)));
