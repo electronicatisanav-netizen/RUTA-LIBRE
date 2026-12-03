@@ -585,6 +585,12 @@
     .btn-libre{position:fixed;bottom:144px;left:16px;width:calc(50% - 10px);height:54px;background:linear-gradient(135deg,#16a34a,#15803d);color:white;border:none;border-radius:27px;display:none;align-items:center;justify-content:center;gap:8px;cursor:pointer;z-index:51;box-shadow:0 4px 20px rgba(34,197,94,0.55);font-family:'Sora',sans-serif;font-size:14px;font-weight:800}
     .btn-libre.show{display:flex}
     .btn-libre .bl-ico{font-size:18px}
+    /* ── Fila: Vía libre · Patrulla · SOS ── */
+    .btn-libre{width:calc(50% - 51px)}
+    .btn-patrulla{position:fixed;bottom:144px;left:calc(50% - 27px);width:calc(50% - 51px);height:54px;background:linear-gradient(135deg,#2563eb,#1e3a8a);color:white;border:2px solid #93c5fd;border-radius:27px;display:none;align-items:center;justify-content:center;gap:6px;cursor:pointer;z-index:51;box-shadow:0 4px 20px rgba(37,99,235,0.6);font-family:'Sora',sans-serif;font-size:13px;font-weight:800;padding:0 4px}
+    .btn-patrulla.show{display:flex}
+    .btn-patrulla .bp-ico{font-size:24px}
+    .btn-patrulla:disabled{opacity:.6}
     .btn-sos span{font-size:8px;font-weight:800;letter-spacing:0.5px;margin-top:-2px}
     @keyframes prSOS{0%,100%{box-shadow:0 4px 20px rgba(239,68,68,0.6)}50%{box-shadow:0 4px 32px rgba(239,68,68,0.9)}}
     /* ── V3 HISTORIAL ── */
@@ -737,7 +743,7 @@
     <div class="puntos-sec co">
       <div class="puntos-tit"><span>📍 Puntos de la vía</span><span id="puntosTiem" style="font-size:10px;font-weight:400"></span></div>
       <div class="puntos-grid" id="puntosGrid"></div>
-      <button class="btn-add-punto co" onclick="abrirModalPunto()">+ Agregar punto</button>
+      
       <button class="btn-add-punto co" onclick="abrirCondiciones()"  style="border-color:rgba(245,158,11,0.4);color:var(--am);margin-top:6px">⚠️ Reportar condición de vía</button>
     </div>
 
@@ -1067,7 +1073,8 @@
 </div>
 
   <button class="btn-ret co" id="btnRet" onclick="abrirModal()">🚨 Reportar novedad</button>
-  <button class="btn-libre co" id="btnLibre" onclick="abrirModalLibre()"><span class="bl-ico">✅</span>Vía libre</button>
+  <button class="btn-libre co" id="btnLibre" onclick="viaLibreAqui()"><span class="bl-ico">✅</span>Vía libre</button>
+  <button class="btn-patrulla co" id="btnPatrulla" onclick="alertaPatrulla()" aria-label="Alertar patrulla de policía aquí"><span class="bp-ico">🚓</span>Patrulla</button>
   <button class="btn-sos co" id="btnSOS" onclick="activarSOS()">🆘<span>SOS</span></button>
   <button class="wsp-fl" id="wspFl" onclick="abrirWsp()"><svg width="24" height="24" viewBox="0 0 24 24" fill="white"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347"/><path d="M12 0C5.373 0 0 5.373 0 12c0 2.127.558 4.126 1.535 5.856L0 24l6.335-1.502A11.95 11.95 0 0012 24c6.627 0 12-5.373 12-12S18.627 0 12 0zm0 21.818a9.818 9.818 0 01-5.006-1.371l-.36-.214-3.733.885.918-3.638-.234-.374A9.768 9.768 0 012.182 12C2.182 6.57 6.57 2.182 12 2.182S21.818 6.57 21.818 12 17.43 21.818 12 21.818z"/></svg></button>
   <!-- HISTORIAL V3 -->
@@ -1588,7 +1595,7 @@ function mostrarApp(){
   const eC=U.rol==='conductor';
   document.querySelectorAll('.co').forEach(el=>el.style.display=eC?'':'none');
   if(!eC){navGo('pIni','nI');document.getElementById('nV').style.display='none';document.getElementById('nChat').style.display='none';}
-  else{navGo('pVia','nV');document.getElementById('btnRet').classList.add('show');document.getElementById('btnLibre')?.classList.add('show');}
+  else{navGo('pVia','nV');document.getElementById('btnRet').classList.add('show');document.getElementById('btnLibre')?.classList.add('show');document.getElementById('btnPatrulla')?.classList.add('show');}
   const ci=U.ciudad;
   document.getElementById('tCity').textContent=ci;
   document.getElementById('pSaludo').textContent=U.nombre.split(' ')[0];
@@ -1599,7 +1606,7 @@ function mostrarApp(){
   document.getElementById('pCred2').textContent=(U.creditos||0)+' créditos';document.getElementById('credSaldo').textContent=U.creditos||0;
   document.getElementById('pFecha').textContent=new Date(U.fechaReg).toLocaleDateString('es-CO');
   if(!eC)escucharAlertasPas();loadSnd();cargarCFG();cargarPuntos();
-  if(eC){escucharAlertasCiudadActiva();escucharEncDisp();escucharSolsDisp();iniciarAutoExpiry();mostrarBtnSOS(true);escucharSolsEnVia();escucharEncEnVia();escucharConfLibrePorPunto();iniciarContadoresHoy();escucharMisServiciosActivos();const ca=document.getElementById('conductorActions');if(ca)ca.classList.add('show');}
+  if(eC){escucharAlertasCiudadActiva();escucharEncDisp();escucharSolsDisp();iniciarAutoExpiry();mostrarBtnSOS(true);escucharSolsEnVia();escucharEncEnVia();escucharConfLibrePorPunto();iniciarContadoresHoy();escucharMisServiciosActivos();iniciarProximidad();const ca=document.getElementById('conductorActions');if(ca)ca.classList.add('show');}
   if(deferredPWA)document.getElementById('btnInstalar').style.display='block';
   setTimeout(cargarEstadisticasPerfil,2000);
   // Solicitar permisos de notificación (una vez)
@@ -1770,7 +1777,7 @@ window.solicitarCupo=async(salidaId)=>{
 };
 
 // ── PUNTOS ──
-let puntosEdicionAbierta=true; // se ajusta leyendo ciudades/{ciudad}/config/puntosEdicion (solo editable desde la consola de Firebase)
+let puntosEdicionAbierta=false; // se ajusta leyendo ciudades/{ciudad}/config/puntosEdicion (solo editable desde la consola de Firebase)
 // Calcula el orden real de los puntos usando solo sus coordenadas GPS: encuentra los dos
 // puntos más alejados entre sí (los extremos de la vía) y ordena el resto por su distancia
 // a uno de esos extremos — así el orden queda como el camino real, sin que nadie escriba un número.
@@ -1797,8 +1804,8 @@ async function cargarPuntos(){
   }catch(e){puntosList=[];puntosMeta={};}
   try{
     const cfg=await getDoc(doc(db,'ciudades',U.ciudad.toLowerCase(),'config','puntosEdicion'));
-    puntosEdicionAbierta=cfg.exists()?cfg.data().abierta!==false:true;
-  }catch(e){puntosEdicionAbierta=true;}
+    puntosEdicionAbierta=false; // solo el administrador edita y ordena
+  }catch(e){puntosEdicionAbierta=false;}
   // Orden real de la vía:
   // 1) Si alguien escribió un "orden" manual, ese manda siempre (permite corregir a mano si hace falta).
   // 2) Si no hay orden manual pero sí coordenadas GPS, la app calcula sola la posición real.
@@ -1828,7 +1835,7 @@ async function cargarPuntos(){
 function renderPuntos(alMap){
   const grid=document.getElementById('puntosGrid');grid.innerHTML='';const now=Date.now();
   if(!puntosList.length){
-    grid.innerHTML='<div class="req-empty" style="grid-column:1/-1"><span class="req-empty-ico">📍</span><p>Todavía no hay puntos registrados en tu ciudad<br><small>Toca "+ Agregar punto" para crear el primero</small></p></div>';
+    grid.innerHTML='<div class="req-empty" style="grid-column:1/-1"><span class="req-empty-ico">📍</span><p>Todavía no hay puntos registrados en tu ciudad<br><small>Se crean solos con el primer reporte por GPS</small></p></div>';
     const pt=document.getElementById('puntosTiem');if(pt)pt.textContent=new Date().toLocaleTimeString('es-CO',{hour:'2-digit',minute:'2-digit'});
     return;
   }
@@ -1839,7 +1846,7 @@ function renderPuntos(alMap){
     const minStr=min!==null&&min>=0?` · ${min<1?'ahora':min+'min'}`:'';
     const orden=puntosMeta[nombre]?.orden;
     const tieneGps=puntosMeta[nombre]?.lat!=null;
-    const etiquetaOrden=orden!=null?'#'+orden+' · ':(tieneGps?'#'+(i+1)+'📍 · ':'');
+    const etiquetaOrden=orden!=null||tieneGps?'#'+(i+1)+' · ':'';
     const div=document.createElement('div');div.className=`punto-item ${cl}`;div.style.position='relative';
     div.innerHTML=`<div class="punto-dot ${dot}"></div><div><div class="punto-nombre">${etiquetaOrden}${nombre}</div><div class="punto-mini">${tieneR?'🔴 Retén'+minStr:tieneA?'🟡 Acc'+minStr:'🟢 Libre'}${!tieneGps?' · <span style="color:var(--r)">sin GPS</span>':''}</div></div>${puntosEdicionAbierta?'<button class="punto-edit-btn" title="Editar punto">✏️</button>':''}`;
     if(puntosEdicionAbierta)div.querySelector('.punto-edit-btn').onclick=(ev)=>{ev.stopPropagation();abrirModalPunto(nombre);};
@@ -1861,6 +1868,7 @@ window.actualizarCalibHint=(selId,hintId)=>{
 // Guarda la ubicación GPS actual del conductor como la ubicación oficial del punto seleccionado
 window.calibrarPunto=async(selId,hintId)=>{
   const sel=document.getElementById(selId);const punto=sel?.value;if(!punto){toast('⚠️ Elige un punto primero','warning');return;}
+  if(puntosMeta[punto]?.lat!=null){toast('🔒 Este punto ya está ubicado. Solo el administrador puede corregirlo','warning');return;}
   if(!navigator.geolocation){toast('⚠️ Tu dispositivo no tiene GPS disponible','warning');return;}
   const hint=document.getElementById(hintId);if(hint)hint.textContent='📡 Ubicando...';
   let resuelto=false;
@@ -1874,8 +1882,7 @@ window.calibrarPunto=async(selId,hintId)=>{
     try{
       const ciudad=U.ciudad.toLowerCase();
       const id=puntosMeta[punto]?.id||punto.toLowerCase().replace(/\s/g,'-');
-      await setDoc(doc(db,'ciudades',ciudad,'puntos',id),{nombre:punto,lat:pos.coords.latitude,lng:pos.coords.longitude},{merge:true});
-      puntosMeta[punto]={...(puntosMeta[punto]||{}),id,lat:pos.coords.latitude,lng:pos.coords.longitude};
+      await ubicarPuntoSinGps(punto,pos.coords.latitude,pos.coords.longitude);
       if(hint)hint.textContent='✅ Ubicación guardada para '+punto;
       toast('📍 "'+punto+'" calibrado con tu ubicación actual');
     }catch(e){toast('❌ '+e.message,'error');}
@@ -2094,11 +2101,8 @@ window.guardarPuntoRapido=async()=>{
   const btn=document.getElementById('btnGuardarRapido');btn.disabled=true;btn.textContent='Guardando...';
   try{
     const ciudad=U.ciudad.toLowerCase();
-    const id=nom.toLowerCase().replace(/\s/g,'-');
-    const datos={nombre:nom,lat:puntoRapidoTmp.lat,lng:puntoRapidoTmp.lng,timestamp:serverTimestamp()};
-    await setDoc(doc(db,'ciudades',ciudad,'puntos',id),datos,{merge:true});
-    if(!puntosList.includes(nom))puntosList.push(nom);
-    puntosMeta[nom]={id,orden:null,ruta:null,lat:datos.lat,lng:datos.lng};
+    const real=await crearPunto(nom,puntoRapidoTmp.lat,puntoRapidoTmp.lng);
+    const datos=puntosMeta[real];
     cerrarM('mPuntoRapido');
     toast('📍 "'+nom+'" guardado');
     if(gpsFlowTipo){
@@ -2123,6 +2127,174 @@ window.abrirModalRetenGPS=(nombre,lat,lng)=>{
   document.getElementById('pGps').textContent='📍 '+nombre+' (detectado por GPS)';
   abrirM('mRep');
   sTipo('reten');
+};
+
+// ── PATRULLA Y VÍA LIBRE DE UN SOLO TOQUE ──
+const RADIO_ALERTA_M=500; // radio en metros alrededor del punto reportado
+function ubicacionActual(){
+  if(miPos&&Date.now()-miPos.t<8000)return Promise.resolve({lat:miPos.lat,lng:miPos.lng}); // lectura reciente del seguimiento
+  return new Promise((res,rej)=>{
+    if(!navigator.geolocation)return rej(new Error('sin GPS'));
+    const vigia=setTimeout(()=>rej(new Error('el GPS no respondió')),16000);
+    navigator.geolocation.getCurrentPosition(
+      p=>{clearTimeout(vigia);p.coords.accuracy>RADIO_ALERTA_M?rej(new Error('señal GPS poco precisa')):res({lat:p.coords.latitude,lng:p.coords.longitude});},
+      e=>{clearTimeout(vigia);rej(e);},
+      {enableHighAccuracy:true,timeout:15000,maximumAge:5000});
+  });
+}
+// Nombre del lugar: primero un punto ya guardado, si no OpenStreetMap, si no las coordenadas
+async function nombreDelLugar(lat,lng){
+  const cercano=puntoMasCercano(lat,lng,RADIO_ALERTA_M);
+  if(cercano)return cercano.nombre;
+  try{
+    const ctl=new AbortController();setTimeout(()=>ctl.abort(),5000);
+    const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&zoom=17&addressdetails=1&accept-language=es`,{signal:ctl.signal});
+    const d=await r.json(),a=d?.address||{};
+    const n=(d?.name||a.neighbourhood||a.hamlet||a.village||a.road||a.town||'').replace(/[<>"'`\\]/g,'').trim();
+    if(n)return n;
+  }catch(e){}
+  return 'GPS '+lat.toFixed(4)+', '+lng.toFixed(4);
+}
+// Alertas activas de los tipos dados dentro del radio
+async function alertasEnRadio(lat,lng,tipos){
+  const snap=await getDocs(query(collection(db,'ciudades',U.ciudad.toLowerCase(),'alertas'),where('activa','==',true)));
+  return snap.docs.filter(d=>{
+    const a=d.data();if(!tipos.includes(a.tipo))return false;
+    const m=a.lat!=null&&a.lng!=null?a:puntosMeta[a.punto];
+    return m?.lat!=null&&m?.lng!=null&&distanciaMetros(lat,lng,m.lat,m.lng)<=RADIO_ALERTA_M;
+  });
+}
+const limpiarNombre=n=>(n||'').replace(/[<>"'`\\\/]/g,'').trim().slice(0,40);
+// Posición del punto nuevo dentro de la vía: se inserta donde menos desvía el recorrido ya ordenado
+function ordenParaNuevo(lat,lng){
+  const v=Object.values(puntosMeta).filter(m=>m.orden!=null&&m.lat!=null).sort((a,b)=>a.orden-b.orden);
+  const maximo=Math.max(0,...Object.values(puntosMeta).map(m=>m.orden??0));
+  if(v.length<2)return maximo+10;
+  const d=m=>distanciaMetros(lat,lng,m.lat,m.lng),u=v.length-1;
+  let mejor={costo:d(v[0]),orden:v[0].orden-10};
+  if(d(v[u])<mejor.costo)mejor={costo:d(v[u]),orden:maximo+10};
+  for(let i=0;i<u;i++){
+    const costo=d(v[i])+d(v[i+1])-distanciaMetros(v[i].lat,v[i].lng,v[i+1].lat,v[i+1].lng);
+    if(costo<mejor.costo)mejor={costo,orden:(v[i].orden+v[i+1].orden)/2};
+  }
+  return mejor.orden;
+}
+// Crea un punto sin sobrescribir nunca uno existente. Devuelve el nombre registrado.
+async function crearPunto(nombre,lat,lng){
+  await cargarPuntos();
+  nombre=limpiarNombre(nombre)||'Punto '+lat.toFixed(4)+', '+lng.toFixed(4);
+  const base=nombre;
+  for(let n=2;puntosMeta[nombre]||Object.values(puntosMeta).some(m=>m.id===slugPunto(nombre));n++){
+    const m=puntosMeta[nombre];
+    if(m?.lat!=null&&distanciaMetros(lat,lng,m.lat,m.lng)<=RADIO_ALERTA_M)return nombre;
+    nombre=base+' '+n;
+  }
+  const id=slugPunto(nombre),orden=ordenParaNuevo(lat,lng);
+  await setDoc(doc(db,'ciudades',U.ciudad.toLowerCase(),'puntos',id),{nombre,lat,lng,orden,creadoPor:U.uid,timestamp:serverTimestamp()});
+  await cargarPuntos();
+  return nombre;
+}
+async function asegurarPunto(lat,lng){
+  await cargarPuntos();
+  const c=puntoMasCercano(lat,lng,RADIO_ALERTA_M);
+  return c?c.nombre:crearPunto(await nombreDelLugar(lat,lng),lat,lng);
+}
+// Un punto que aún no tenía GPS queda ubicado (y ordenado) con el primer reporte
+async function ubicarPuntoSinGps(nombre,lat,lng){
+  const m=puntosMeta[nombre];if(!m||m.lat!=null)return;
+  const datos={lat,lng};if(m.orden==null)datos.orden=ordenParaNuevo(lat,lng);
+  await updateDoc(doc(db,'ciudades',U.ciudad.toLowerCase(),'puntos',m.id),datos);
+  Object.assign(m,datos);
+}
+
+// ── AVISO DE PROXIMIDAD (500 m) ──
+let miPos=null,vigiaProx=null,pantallaFija=null;
+const avisadas=new Set();
+function iniciarProximidad(){
+  if(vigiaProx!=null||!navigator.geolocation)return;
+  vigiaProx=navigator.geolocation.watchPosition(p=>{if(p.coords.accuracy>200)return;miPos={lat:p.coords.latitude,lng:p.coords.longitude,t:Date.now()};revisarProximidad();},e=>console.warn('GPS proximidad',e.message),{enableHighAccuracy:true,maximumAge:3000});
+  setInterval(revisarProximidad,5000);
+  mantenerPantalla();
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')mantenerPantalla();});
+}
+async function mantenerPantalla(){try{pantallaFija=await navigator.wakeLock?.request('screen');}catch(e){}}
+function revisarProximidad(){
+  if(!miPos||inact||U?.rol!=='conductor')return;
+  _alertasCache.forEach(a=>{
+    if(a.tipo!=='reten'&&a.tipo!=='patrulla')return;
+    const m=a.lat!=null?a:puntosMeta[a.punto];if(m?.lat==null)return;
+    const d=distanciaMetros(miPos.lat,miPos.lng,m.lat,m.lng);
+    if(d>RADIO_ALERTA_M+200){avisadas.delete(a.id);return;}
+    if(d>RADIO_ALERTA_M||avisadas.has(a.id))return;
+    avisadas.add(a.id);
+    if(a.conductorId===U.uid)return; // quien reportó no necesita el aviso
+    avisarCercania(a,Math.round(d));
+  });
+}
+function sirena(){
+  try{
+    const C=window.AudioContext||window.webkitAudioContext,c=new C();
+    for(let i=0;i<6;i++){const o=c.createOscillator(),g=c.createGain();o.type='square';o.frequency.value=i%2?660:990;g.gain.value=.25;o.connect(g);g.connect(c.destination);o.start(c.currentTime+i*.25);o.stop(c.currentTime+i*.25+.23);}
+    setTimeout(()=>c.close(),2000);
+  }catch(e){}
+}
+function avisarCercania(a,d){
+  const que=a.tipo==='reten'?'retén':'patrulla';
+  sirena();navigator.vibrate?.([500,200,500,200,500]);
+  document.getElementById('avisoProx')?.remove();
+  const el=document.createElement('div');el.id='avisoProx';el.setAttribute('role','alert');
+  el.style.cssText='position:fixed;top:12px;left:12px;right:12px;z-index:10000;background:#facc15;color:#111;border:4px solid #dc2626;border-radius:16px;padding:18px;text-align:center;font:800 18px Sora,sans-serif';
+  el.textContent='⚠️ Te acercas a '+(a.tipo==='reten'?'un RETÉN':'una PATRULLA')+' · '+d+' m · '+a.punto;
+  el.onclick=()=>el.remove();document.body.appendChild(el);setTimeout(()=>el.remove(),12000);
+  if('speechSynthesis' in window)setTimeout(()=>{const m=new SpeechSynthesisUtterance('Atención. A '+d+' metros hay '+que+' reportado en '+a.punto);m.lang='es-CO';window.speechSynthesis.speak(m);},1600);
+}
+
+const slugPunto=p=>p.toLowerCase().replace(/[^a-z0-9]+/g,'-');
+
+window.alertaPatrulla=async()=>{
+  if(inact){toast('⚠️ Actívate primero','warning');return;}
+  if(!navigator.onLine){toast('⚠️ Sin conexión: la alerta no se envió','error');return;}
+  const btn=document.getElementById('btnPatrulla');if(btn.disabled)return;btn.disabled=true;
+  toast('📡 Ubicando...','info');
+  try{
+    const{lat,lng}=await ubicacionActual();
+    const ciudad=U.ciudad.toLowerCase();
+    const previas=await alertasEnRadio(lat,lng,['patrulla']);
+    if(previas.length){toast('🚓 Ya hay una alerta de patrulla activa en este sector');}
+    else{
+      let punto;try{punto=await asegurarPunto(lat,lng);}catch(e){punto=await nombreDelLugar(lat,lng);}
+      await addDoc(collection(db,'ciudades',ciudad,'alertas'),{tipo:'patrulla',punto,destino:null,sentido:'ambos',nota:'',activa:true,confirmaciones:0,yaPasaron:0,conductorId:U.uid,conductorNombre:U.nombre,lat,lng,radio:RADIO_ALERTA_M,timestamp:serverTimestamp(),ciudad});
+      try{await deleteDoc(doc(db,'ciudades',ciudad,'confLibrePorPunto',slugPunto(punto)));}catch(e){}
+      tonoR(SND.vol);toast('🚓 Patrulla reportada en '+punto);
+    }
+  }catch(e){toast('❌ No se envió la alerta: '+(e.code===1?'permite el acceso a la ubicación':e.message||'activa el GPS'),'error');}
+  btn.disabled=false;
+};
+
+// Vía libre: quita los reportes de patrulla y retén que estén dentro del radio donde está el conductor
+window.viaLibreAqui=async()=>{
+  if(inact){toast('⚠️ Actívate primero','warning');return;}
+  const btn=document.getElementById('btnLibre');if(btn.disabled)return;btn.disabled=true;
+  toast('📡 Ubicando...','info');
+  try{
+    const{lat,lng}=await ubicacionActual();
+    const cercanas=await alertasEnRadio(lat,lng,['patrulla','reten']);
+    if(!cercanas.length){
+      toast('ℹ️ No hay patrulla ni retén reportado cerca. Puedes confirmar un punto manualmente','info');
+      abrirModalLibre(puntoMasCercano(lat,lng,RADIO_ALERTA_M)?.nombre);
+    }else{
+      const ciudad=U.ciudad.toLowerCase();
+      await Promise.all(cercanas.map(d=>updateDoc(d.ref,{activa:false,cerradaPor:U.nombre})));
+      for(const punto of new Set(cercanas.map(d=>d.data().punto))){
+        try{await setDoc(doc(db,'ciudades',ciudad,'confLibrePorPunto',slugPunto(punto)),{punto,conteo:1,ultimaConfirmacion:serverTimestamp(),ultimoConductor:U.nombre});}catch(e){console.warn(e);}
+      }
+      tonoR(SND.vol);celebrar();toast('🟢 Vía libre: se quitó el reporte en '+cercanas[0].data().punto);
+    }
+  }catch(e){
+    toast('⚠️ No se pudo completar con GPS — elige el punto manual','warning');
+    abrirModalLibre();
+  }
+  btn.disabled=false;
 };
 
 window.confirmarLibre=async()=>{
@@ -2260,9 +2432,10 @@ window.confA=async id=>{try{const r=doc(db,'ciudades',U.ciudad.toLowerCase(),'al
 window.yaP=async id=>{try{const r=doc(db,'ciudades',U.ciudad.toLowerCase(),'alertas',id),s=await getDoc(r);if(s.exists()){const yp=(s.data().yaPasaron||0)+1;await updateDoc(r,{yaPasaron:yp,...(yp>=2?{activa:false}:{})});toast(yp>=2?'🟢 Alerta desactivada':'🟡 Registrado');}}catch(e){toast('❌ '+e.message,'error');}};
 
 // ── MODAL REPORTE ──
-window.abrirModal=()=>{if(inact){toast('⚠️ Actívate primero','warning');return;}tipoR=null;sentR=null;ptoR=null;document.getElementById('pGps').textContent='Detectando...';document.getElementById('iNota').value='';document.getElementById('iNvoP').value='';document.getElementById('nvoP').style.display='none';document.getElementById('iDestP').value='';document.getElementById('destP').style.display='none';document.getElementById('selPM').value='';document.querySelectorAll('.tipo-b,.sent-b').forEach(b=>b.className=b.className.replace(/\s*(sr|sa|so|sp|on)\b/g,''));abrirM('mRep');
+window.abrirModal=()=>{if(inact){toast('⚠️ Actívate primero','warning');return;}gpsLat=null;gpsLng=null;tipoR=null;sentR=null;ptoR=null;document.getElementById('pGps').textContent='Detectando...';document.getElementById('iNota').value='';document.getElementById('iNvoP').value='';document.getElementById('nvoP').style.display='none';document.getElementById('iDestP').value='';document.getElementById('destP').style.display='none';document.getElementById('selPM').value='';document.querySelectorAll('.tipo-b,.sent-b').forEach(b=>b.className=b.className.replace(/\s*(sr|sa|so|sp|on)\b/g,''));abrirM('mRep');
   let gpsResuelto=false;
   setTimeout(()=>{if(!gpsResuelto){gpsResuelto=true;const el=document.getElementById('pGps');if(el&&el.textContent==='Detectando...')el.textContent='Sin GPS — elige punto manual';}},6000);
+  if(miPos&&Date.now()-miPos.t<8000){gpsResuelto=true;gpsLat=miPos.lat;gpsLng=miPos.lng;document.getElementById('pGps').textContent='✅ '+gpsLat.toFixed(4)+', '+gpsLng.toFixed(4);return;}
   navigator.geolocation?.getCurrentPosition(pos=>{
     if(gpsResuelto)return;gpsResuelto=true;
     gpsLat=pos.coords.latitude;gpsLng=pos.coords.longitude;
@@ -2277,11 +2450,17 @@ document.querySelectorAll('.mov').forEach(m=>m.addEventListener('click',function
 window.enviar=async()=>{
   if(!tipoR){toast('⚠️ Elige qué encontraste','warning');return;}if(!sentR){toast('⚠️ Elige el sentido','warning');return;}
   const ahora=Date.now();if(ahora-ultimoReporte<300000){const rest=Math.ceil((300000-(ahora-ultimoReporte))/60000);toast(`⏳ Espera ${rest} min antes de reportar de nuevo`,'warning');return;}
-  let pf=ptoR;if(!pf){const nv=document.getElementById('iNvoP').value.trim();if(nv)pf=nv;else{toast('⚠️ Elige el punto','warning');return;}}
+  let pf=ptoR;const nuevoNom=limpiarNombre(document.getElementById('iNvoP').value);if(!pf&&nuevoNom)pf=nuevoNom;
+  if(!pf&&gpsLat==null){toast('⚠️ Sin GPS: elige o escribe el punto','warning');return;}
   let destinoP='';if(tipoR==='patrulla'){destinoP=document.getElementById('iDestP').value.trim();if(!destinoP){toast('⚠️ Indica hacia dónde se dirige la patrulla','warning');return;}}
   const btn=document.getElementById('btnEnv');btn.disabled=true;btn.textContent='Enviando...';
   try{
     const ciudad=U.ciudad.toLowerCase();
+    // El punto queda registrado para futuros reportes (si falla, el reporte igual se envía)
+    try{
+      if(!pf)pf=await asegurarPunto(gpsLat,gpsLng);
+      else if(gpsLat!=null){if(!puntosMeta[pf])pf=await crearPunto(pf,gpsLat,gpsLng);else if(puntosMeta[pf].lat==null)await ubicarPuntoSinGps(pf,gpsLat,gpsLng);}
+    }catch(e){console.warn('No se pudo registrar el punto',e);if(!pf)pf=await nombreDelLugar(gpsLat,gpsLng);}
     await addDoc(collection(db,'ciudades',ciudad,'alertas'),{tipo:tipoR,punto:pf,destino:destinoP||null,sentido:sentR,nota:document.getElementById('iNota').value.trim(),activa:true,confirmaciones:0,yaPasaron:0,conductorId:U.uid,conductorNombre:U.nombre,lat:gpsLat,lng:gpsLng,timestamp:serverTimestamp(),ciudad});
     if(tipoR==='reten'){
       // Si ese punto tenía una confirmación de vía libre vigente, se borra: alguien acaba de ver el retén ahí.
@@ -2581,8 +2760,8 @@ window.chatEnter=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();enviarC
 // ── INACTIVO ──
 window.toggleInact=()=>{
   inact=!inact;const b=document.getElementById('btnInact'),e=document.getElementById('bgest'),r=document.getElementById('btnRet'),l=document.getElementById('btnLibre');
-  if(inact){b.textContent='Activarme';b.classList.add('off');e.className='bgest off';e.textContent='⚫ Inactivo';r.classList.remove('show');l?.classList.remove('show');if(unsubA)unsubA();toast('😴 Modo inactivo');}
-  else{b.textContent='Inactivo';b.classList.remove('off');e.className='bgest on';e.textContent='🟢 Activo';r.classList.add('show');l?.classList.add('show');escucharAlertasCiudadActiva();toast('✅ Estás activo');}
+  if(inact){b.textContent='Activarme';b.classList.add('off');e.className='bgest off';e.textContent='⚫ Inactivo';r.classList.remove('show');l?.classList.remove('show');document.getElementById('btnPatrulla')?.classList.remove('show');if(unsubA)unsubA();toast('😴 Modo inactivo');}
+  else{b.textContent='Inactivo';b.classList.remove('off');e.className='bgest on';e.textContent='🟢 Activo';r.classList.add('show');l?.classList.add('show');document.getElementById('btnPatrulla')?.classList.add('show');escucharAlertasCiudadActiva();toast('✅ Estás activo');}
   if(U)updateDoc(doc(db,'ciudades',U.ciudad.toLowerCase(),'usuarios',U.uid),{inactivo:inact}).catch(()=>{});
 };
 
@@ -2594,6 +2773,7 @@ window.navGo=(id,nid)=>{
   if(nid)document.getElementById(nid).classList.add('on');
   const r=document.getElementById('btnRet');if(r)r.style.display=id==='pVia'&&U?.rol==='conductor'?'flex':'none';
   const bl=document.getElementById('btnLibre');if(bl)bl.style.display=id==='pVia'&&U?.rol==='conductor'&&!inact?'flex':'none';
+  const bp=document.getElementById('btnPatrulla');if(bp)bp.style.display=id==='pVia'&&U?.rol==='conductor'&&!inact?'flex':'none';
   const ci=document.getElementById('chatInputArea');if(ci)ci.classList.toggle('show',id==='pChat');
   const wf=document.getElementById('wspFl');if(wf)wf.style.display=id==='pChat'?'none':'flex';
   chatAbierto=id==='pChat';

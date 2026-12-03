@@ -783,19 +783,17 @@ window.cargarPuntos=async()=>{
       if(ab!=null)return 1;
       return (a.nombre||'').localeCompare(b.nombre||'','es');
     });
-    let cfgAbierta=true;
-    try{const cfg=await getDoc(doc(db,'ciudades',ciudad,'config','puntosEdicion'));cfgAbierta=cfg.exists()?cfg.data().abierta!==false:true;}catch(e){}
-    document.getElementById('puntosLockBar').innerHTML=cfgAbierta
-      ?`<span style="color:var(--v);font-size:12px">🔓 Edición abierta: los conductores pueden crear/editar puntos en "${ciudad}"</span><button class="btn-s" style="margin-left:10px" onclick="bloquearEdicionPuntos('${ciudad}',false)">🔒 Bloquear edición</button>`
-      :`<span style="color:var(--r);font-size:12px">🔒 Edición bloqueada: solo el admin puede modificar puntos en "${ciudad}"</span><button class="btn-s" style="margin-left:10px" onclick="bloquearEdicionPuntos('${ciudad}',true)">🔓 Reabrir edición</button>`;
+    _ordenVista={ciudad,ids:pts.map(p=>p.id)};
+    document.getElementById('puntosLockBar').innerHTML='<span style="font-size:12px">🔒 Solo el administrador edita y ordena. Usa ▲ ▼ para acomodar los puntos según la vía.</span>';
     c.innerHTML=pts.map((p,i)=>`
       <div class="punto-row">
-        <span class="punto-num">${p.orden!=null?'#'+p.orden:ordenAuto[p.id]!=null?'#'+(i+1)+'📍':(i+1).toString().padStart(2,'0')}</span>
+        <span class="punto-num">#${i+1}</span>
         <div style="flex:1">
           <div class="punto-nom">${p.nombre}</div>
           <div class="punto-ruta">${p.ruta&&p.ruta!=='ambas'&&p.ruta!=='tauramena-yopal'&&p.ruta!=='yopal-tauramena'?p.ruta:p.ruta==='ambas'?'↔️ Ambas rutas':p.ruta==='tauramena-yopal'?"➡️ T'MENA→YOPAL":p.ruta==='yopal-tauramena'?"⬅️ YOPAL→T'MENA":'Sin ruta asignada'}
             ${p.lat!=null?' · 📍 GPS ('+p.lat.toFixed(4)+', '+p.lng.toFixed(4)+')':' · <span style="color:var(--r)">⚠️ Sin coordenadas GPS</span>'}</div>
         </div>
+        <button class="btn-sm" aria-label="Subir" onclick="moverPunto(${i},-1)">▲</button><button class="btn-sm" aria-label="Bajar" onclick="moverPunto(${i},1)">▼</button>
         <button class="btn-sm" onclick="editarPunto('${p.id}','${p.nombre}','${p.ruta||''}','${ciudad}',${p.lat??'null'},${p.lng??'null'},${p.orden??'null'})">✏️ Editar</button>
       </div>`).join('');
   }catch(e){c.innerHTML='<div class="empty"><p>Error: '+e.message+'</p></div>';}
@@ -806,6 +804,13 @@ window.bloquearEdicionPuntos=async(ciudad,abierta)=>{
 };
 
 window.abrirAddPunto=()=>{document.getElementById('pNom').value='';document.getElementById('pRuta').value='';document.getElementById('pLat').value='';document.getElementById('pLng').value='';document.getElementById('pOrden').value='';document.getElementById('mPunto').classList.add('open');};
+let _ordenVista=null;
+window.moverPunto=async(i,dir)=>{
+  const {ciudad,ids}=_ordenVista,j=i+dir;if(j<0||j>=ids.length)return;
+  [ids[i],ids[j]]=[ids[j],ids[i]];
+  try{await Promise.all(ids.map((id,n)=>updateDoc(doc(db,'ciudades',ciudad,'puntos',id),{orden:(n+1)*10})));cargarPuntos();}
+  catch(e){toast('❌ '+e.message,'error');}
+};
 window.guardarPunto=async()=>{
   const n=document.getElementById('pNom').value.trim(),c=document.getElementById('pCiu').value.trim().toLowerCase(),r=document.getElementById('pRuta').value.trim();
   const latV=document.getElementById('pLat').value,lngV=document.getElementById('pLng').value,ordenV=document.getElementById('pOrden').value;

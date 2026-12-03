@@ -37,7 +37,22 @@ service cloud.firestore {
 
       // Puntos de referencia de la ciudad — lectura pública,
       // escritura solo desde el panel admin
+      // Conductores: pueden crear puntos y ubicar una sola vez los que no tienen GPS.
+      // Editar, ordenar y borrar: solo el administrador.
       match /puntos/{puntoId} {
+        allow read: if true;
+        allow create: if true;
+        allow update: if request.auth != null
+          || (resource.data.get('lat', null) == null
+              && request.resource.data.diff(resource.data).affectedKeys()
+                   .hasOnly(['lat','lng','orden']));
+        allow delete: if request.auth != null;
+      }
+
+      match /confLibrePorPunto/{id} { allow read, write: if true; }
+      match /salidas/{id} { allow read, write: if true; }
+      match /ratings/{id} { allow read, write: if true; }
+      match /config/{id} {
         allow read: if true;
         allow write: if request.auth != null;
       }
@@ -55,6 +70,8 @@ service cloud.firestore {
       allow read: if true;
       allow write: if request.auth != null;
     }
+
+    match /ciudadesRegistradas/{id} { allow read, write: if true; }
 
     // Todo lo demás: denegado por defecto
     match /{document=**} {
