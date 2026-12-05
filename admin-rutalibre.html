@@ -794,6 +794,7 @@ window.cargarPuntos=async()=>{
             ${p.lat!=null?' · 📍 GPS ('+p.lat.toFixed(4)+', '+p.lng.toFixed(4)+')':' · <span style="color:var(--r)">⚠️ Sin coordenadas GPS</span>'}</div>
         </div>
         ${p.lat!=null?`<a class="btn-sm" style="text-decoration:none" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${Number(p.lat)},${Number(p.lng)}">🗺️ Mapa</a>`:''}
+        <button class="btn-sm" onclick="marcarRuta('${p.id}',${!p.enRuta})">${p.enRuta?'⭐ Ruta fija':'☆ Marcar ruta'}</button>
         <button class="btn-sm" aria-label="Subir" onclick="moverPunto(${i},-1)">▲</button><button class="btn-sm" aria-label="Bajar" onclick="moverPunto(${i},1)">▼</button>
         <button class="btn-sm" onclick="editarPunto('${p.id}','${p.nombre}','${p.ruta||''}','${ciudad}',${p.lat??'null'},${p.lng??'null'},${p.orden??'null'})">✏️ Editar</button>
       </div>`).join('');
@@ -806,6 +807,10 @@ window.bloquearEdicionPuntos=async(ciudad,abierta)=>{
 
 window.abrirAddPunto=()=>{document.getElementById('pNom').value='';document.getElementById('pRuta').value='';document.getElementById('pLat').value='';document.getElementById('pLng').value='';document.getElementById('pOrden').value='';document.getElementById('mPunto').classList.add('open');};
 let _ordenVista=null;
+window.marcarRuta=async(id,valor)=>{
+  try{await updateDoc(doc(db,'ciudades',_ordenVista.ciudad,'puntos',id),{enRuta:valor});cargarPuntos();}
+  catch(e){toast('❌ '+e.message,'error');}
+};
 window.moverPunto=async(i,dir)=>{
   const {ciudad,ids}=_ordenVista,j=i+dir;if(j<0||j>=ids.length)return;
   [ids[i],ids[j]]=[ids[j],ids[i]];
