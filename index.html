@@ -1578,7 +1578,6 @@ async function init(){
       try{
         U=JSON.parse(s);
         if(!U||!U.uid||!U.nombre){throw new Error('Datos incompletos');}
-        if(U.bloqueado){localStorage.clear();toast('🚫 Cuenta suspendida','error');mostrarSplashOut();return;}
         guardarSesion(U); // refrescar respaldos
         mostrarApp();return;
       }catch(e){/* continuar con siguiente intento */}
@@ -1593,7 +1592,6 @@ async function init(){
         const snap=await getDoc(doc(db,'ciudades',ciudad,'usuarios',uid));
         if(snap.exists()){
           U=snap.data();
-          if(U.bloqueado){localStorage.clear();delCookie('rl_uid');toast('🚫 Cuenta suspendida','error');mostrarSplashOut();return;}
           guardarSesion(U);
           mostrarApp();return;
         }
@@ -1624,7 +1622,38 @@ async function init(){
 }
 function mostrarSplashOut(){document.getElementById('splash').style.opacity='0';setTimeout(()=>{document.getElementById('splash').style.display='none';document.getElementById('onboard').style.display='block';},500);}
 
+// Lo que cambie el administrador (rol, suspensión, créditos, eliminación) se aplica en el celular
+let unsubYo=null;
+function escucharMiCuenta(){
+  if(unsubYo)unsubYo();
+  unsubYo=onSnapshot(doc(db,'ciudades',U.ciudad.toLowerCase(),'usuarios',U.uid),snap=>{
+    if(!snap.exists()){
+      if(snap.metadata?.fromCache)return; // sin conexión no se concluye nada
+      unsubYo();localStorage.clear();delCookie('rl_uid');delCookie('rl_ciudad');
+      alert('Tu cuenta fue eliminada por el administrador.');location.reload();return;
+    }
+    const d=snap.data(),cambioRol=d.rol&&d.rol!==U.rol;
+    U={...U,...d};guardarSesion(U);
+    pantallaSuspendido(!!d.bloqueado);
+    if(cambioRol){location.reload();return;}
+    const c=U.creditos||0;
+    document.getElementById('pCred2').textContent=c+' créditos';document.getElementById('credSaldo').textContent=c;
+  },e=>console.warn('Mi cuenta',e));
+}
+function pantallaSuspendido(si){
+  let el=document.getElementById('suspendido');
+  if(!si){if(el){el.remove();location.reload();}return;}
+  if(el)return;
+  el=document.createElement('div');el.id='suspendido';el.setAttribute('role','alert');
+  el.style.cssText='position:fixed;inset:0;z-index:20000;background:#0b0b10;color:#fff;display:flex;align-items:center;justify-content:center;text-align:center;padding:32px;font:700 20px Sora,sans-serif';
+  el.textContent='🚫 Tu cuenta está suspendida. Comunícate con el administrador.';
+  document.body.appendChild(el);
+  inact=true; // deja de recibir avisos
+  window.speechSynthesis?.cancel();
+}
+
 function mostrarApp(){
+  escucharMiCuenta();
   document.getElementById('splash').style.display='none';document.getElementById('onboard').style.display='none';document.getElementById('app').style.display='flex';
   guardarSesion(U); // mantener sesión fresca
   setTimeout(vaciarCola, 3000); // vaciar alertas pendientes offline
@@ -1641,10 +1670,9 @@ function mostrarApp(){
   document.getElementById('pRol2').textContent=eC?'Conductor':'Pasajero';document.getElementById('pAv').textContent=eC?'🚗':'👤';
   document.getElementById('pCred2').textContent=(U.creditos||0)+' créditos';document.getElementById('credSaldo').textContent=U.creditos||0;
   document.getElementById('pFecha').textContent=new Date(U.fechaReg).toLocaleDateString('es-CO');
-  if(!eC)escucharAlertasPas();loadSnd();cargarCFG();cargarPuntos();
+  if(!eC){escucharAlertasPas();iniciarProximidad();}loadSnd();cargarCFG();cargarAnuncios(null);cargarPuntos();
   if(eC){escucharAlertasCiudadActiva();escucharEncDisp();escucharSolsDisp();iniciarAutoExpiry();mostrarBtnSOS(true);escucharSolsEnVia();escucharEncEnVia();escucharConfLibrePorPunto();iniciarContadoresHoy();escucharMisServiciosActivos();iniciarProximidad();const ca=document.getElementById('conductorActions');if(ca)ca.classList.add('show');}
   if(deferredPWA)document.getElementById('btnInstalar').style.display='block';
-  setTimeout(cargarEstadisticasPerfil,2000);
   // Solicitar permisos de notificación (una vez)
   if('Notification' in window && Notification.permission==='default'){
     setTimeout(()=>{
@@ -2007,7 +2035,7 @@ window.guardarNuevoPunto=async()=>{
 // ── ALERTAS ──
 function escucharAlertas(){
   if(unsubA)unsubA();const ciudad=U.ciudad.toLowerCase();
-  unsubA=onSnapshot(collection(db,'ciudades',ciudad,'alertas'),snap=>{
+  unsubA=onSnapshot(alertasActivas(ciudad),snap=>{
     const al=[];snap.forEach(d=>{if(d.data().activa&&!d.data().fuera)al.push({id:d.id,...d.data()});});
     al.sort((a,b)=>(b.timestamp?.seconds||0)-(a.timestamp?.seconds||0));
     const alMap={};al.forEach(a=>{if(!alMap[a.punto])alMap[a.punto]=a;});
@@ -2019,7 +2047,7 @@ function escucharAlertas(){
 }
 function escucharAlertasPas(){
   const ciudad=U.ciudad.toLowerCase();
-  onSnapshot(collection(db,'ciudades',ciudad,'alertas'),snap=>{
+  onSnapshot(alertasActivas(ciudad),snap=>{
     const al=[];snap.forEach(d=>{if(d.data().activa&&!d.data().fuera)al.push({id:d.id,...d.data()});});
     al.sort((a,b)=>(b.timestamp?.seconds||0)-(a.timestamp?.seconds||0));
     const div=document.getElementById('alertasPas');
@@ -2304,7 +2332,7 @@ function alertasCajon(){
 const alertasRespaldo={};let respaldoActivo=false;
 function escucharRespaldo(){
   if(respaldoActivo)return;respaldoActivo=true;
-  ciudadesRespaldo().forEach(c=>onSnapshot(collection(db,'ciudades',c,'alertas'),s=>{alertasRespaldo[c]=s.docs.filter(d=>d.data().activa).map(d=>({id:d.id,...d.data()}));repintarPaneles();revisarProximidad();},e=>console.warn(e)));
+  ciudadesRespaldo().forEach(c=>onSnapshot(alertasActivas(c),s=>{alertasRespaldo[c]=s.docs.filter(d=>d.data().activa).map(d=>({id:d.id,...d.data()}));repintarPaneles();revisarProximidad();},e=>console.warn(e)));
 }
 let miPos=null,vigiaProx=null,pantallaFija=null;
 const avisadas=new Set();
@@ -2319,21 +2347,35 @@ function iniciarProximidad(){
 }
 async function mantenerPantalla(){try{pantallaFija=await navigator.wakeLock?.request('screen');}catch(e){}}
 function revisarProximidad(){
-  if(!miPos||inact||U?.rol!=='conductor')return;
+  if(!miPos||inact||!U)return;
   const radio=rapido?RADIO_CARRETERA_M:RADIO_ALERTA_M;
   const todas=new Map([..._alertasCache,...Object.values(alertasRespaldo).flat(),...alertasZona].map(a=>[a.id,a]));
   todas.forEach(a=>{
-    if(a.tipo!=='reten'&&a.tipo!=='patrulla')return;
+    if(!TIPOS_AVISO.includes(a.tipo))return;
     const visto=(a.ultimaConfirmacion?.seconds||a.timestamp?.seconds||Date.now()/1000)*1000;
-    if(Date.now()-visto>3600000)return; // más de 1 hora sin confirmar: no suena
+    if(Date.now()-visto>(esPolicia(a)?3600000:7200000))return; // sin confirmar: deja de sonar
     const m=a.lat!=null?a:puntosMeta[a.punto];if(m?.lat==null)return;
     const d=distanciaMetros(miPos.lat,miPos.lng,m.lat,m.lng);
-    if(d>RADIO_CARRETERA_M+300){avisadas.delete(a.id);return;}
-    if(d>radio||avisadas.has(a.id))return;
-    avisadas.add(a.id);
+    if(d>radio)return;
     if(a.conductorId===U.uid)return; // quien reportó no necesita el aviso
-    avisarCercania(a,Math.round(d));
+    const veces=vecesPorAvisar(m.lat,m.lng,esPolicia(a)?'policia':a.tipo+(a.subTipo||''),d);
+    if(veces)avisarCercania(a,Math.round(d),veces);
   });
+}
+const TIPOS_AVISO=['reten','patrulla','accidente','otro','alerta','condicion','sos'];
+const esPolicia=a=>a.tipo==='reten'||a.tipo==='patrulla';
+// Dos avisos por sitio: uno a 1 km y otro a 500 m. Si el primero ya es a 500 m, la voz lo dice dos veces.
+let memoriaAvisos=[];
+function vecesPorAvisar(lat,lng,cat,d){
+  const ahora=Date.now();let l=memoriaAvisos;
+  try{l=JSON.parse(localStorage.getItem('rl_avisos'))||l;}catch(e){}
+  l=l.filter(x=>ahora-x.t<1800000);
+  let x=l.find(x=>x.cat===cat&&distanciaMetros(lat,lng,x.lat,x.lng)<=RADIO_ALERTA_M);
+  if(!x){x={lat,lng,cat,n:0,t:ahora};l.push(x);}
+  const veces=d<=RADIO_ALERTA_M?Math.max(0,2-x.n):x.n===0?1:0;
+  if(veces){x.n+=veces;x.t=ahora;}
+  memoriaAvisos=l;try{localStorage.setItem('rl_avisos',JSON.stringify(l));}catch(e){}
+  return veces;
 }
 function sirena(){
   try{
@@ -2342,15 +2384,20 @@ function sirena(){
     setTimeout(()=>c.close(),2000);
   }catch(e){}
 }
-function avisarCercania(a,d){
-  const que=a.tipo==='reten'?'retén':'patrulla';
+function avisarCercania(a,d,veces){
+  const detalle=(a.nota||'').split(' — ')[0].replace(/[^\p{L}\p{N} \/]/gu,'').trim();
+  const que={reten:'un retén',patrulla:'una patrulla',accidente:'un accidente',sos:'una emergencia',condicion:detalle||'una condición de vía'}[a.tipo]||'una novedad';
+  const donde=a.tipo==='sos'?'':' en '+a.punto;
   sirena();navigator.vibrate?.([500,200,500,200,500]);
   document.getElementById('avisoProx')?.remove();
   const el=document.createElement('div');el.id='avisoProx';el.setAttribute('role','alert');
   el.style.cssText='position:fixed;top:12px;left:12px;right:12px;z-index:10000;background:#facc15;color:#111;border:4px solid #dc2626;border-radius:16px;padding:18px;text-align:center;font:800 18px Sora,sans-serif';
-  el.textContent='⚠️ Te acercas a '+(a.tipo==='reten'?'un RETÉN':'una PATRULLA')+' · '+d+' m · '+a.punto;
+  el.textContent='⚠️ Más adelante: '+que.toUpperCase()+' · '+d+' m'+(donde?' · '+a.punto:'');
   el.onclick=()=>el.remove();document.body.appendChild(el);setTimeout(()=>el.remove(),12000);
-  if('speechSynthesis' in window)setTimeout(()=>{const m=new SpeechSynthesisUtterance('Atención. A '+d+' metros hay '+que+' reportado en '+a.punto);m.lang='es-CO';window.speechSynthesis.speak(m);},1600);
+  if('speechSynthesis' in window)setTimeout(()=>{
+    window.speechSynthesis.cancel(); // nunca se acumulan mensajes en cola
+    for(let i=0;i<veces;i++){const m=new SpeechSynthesisUtterance('Atención. A '+d+' metros hay reporte de '+que.replace(/^una? /,'')+donde);m.lang='es-CO';window.speechSynthesis.speak(m);}
+  },1600);
 }
 
 const slugPunto=p=>p.toLowerCase().replace(/[^a-z0-9]+/g,'-');
@@ -2993,7 +3040,7 @@ function escucharAlertasCiudadActiva(){
   const principal=ciudadVista?.toLowerCase()||U.ciudad.toLowerCase();
   actualizarLabelCiudad(principal);
   if(unsubA)unsubA();
-  unsubA=onSnapshot(collection(db,'ciudades',principal,'alertas'),snap=>{
+  unsubA=onSnapshot(alertasActivas(principal),snap=>{
     const al=[];snap.forEach(d=>{if(d.data().activa&&!d.data().fuera)al.push({id:d.id,ciudad:principal,...d.data()});});
     al.sort((a,b)=>(b.timestamp?.seconds||0)-(a.timestamp?.seconds||0));
     const alMap={};al.forEach(a=>{if(!alMap[a.punto])alMap[a.punto]=a;});
@@ -3808,16 +3855,27 @@ function escucharMisEncomiendas(){
 }
 
 // ── AUTO EXPIRAR ALERTAS VIEJAS ──
+const alertasActivas=c=>query(collection(db,'ciudades',c,'alertas'),where('activa','==',true));
+// Borra los reportes de más de 24 h para que no se acumulen (solo lee los que va a borrar)
+async function limpiarViejas(){
+  try{
+    const limite=Timestamp.fromDate(new Date(Date.now()-86400000));
+    for(const c of ciudadesRespaldo()){
+      const s=await getDocs(query(collection(db,'ciudades',c,'alertas'),where('timestamp','<',limite),limit(30)));
+      await Promise.allSettled(s.docs.map(d=>deleteDoc(doc(db,'ciudades',c,'alertas',d.id))));
+    }
+  }catch(e){console.warn('Limpieza',e);}
+}
+let timerLimpieza=null;
 function iniciarAutoExpiry(){
+  if(!timerLimpieza){setTimeout(limpiarViejas,15000);timerLimpieza=setInterval(limpiarViejas,3600000);}
   if(timerAlertas)clearInterval(timerAlertas);
   timerAlertas=setInterval(async()=>{
     if(!U||inact)return;
     const ciudad=U.ciudad.toLowerCase();
-    const cfg=await getDoc(doc(db,'config','plataforma')).catch(()=>null);
-    const minMax=(cfg?.data()?.tiempoDesactivar)||120;
-    const lim=Date.now()-(minMax*60000);
+    const lim=Date.now()-((CFG.tiempoDesactivar||120)*60000);
     try{
-      const snap=await getDocs(collection(db,'ciudades',ciudad,'alertas'));
+      const snap=await getDocs(alertasActivas(ciudad));
       snap.forEach(async d=>{
         const data=d.data();
         if(data.activa&&data.timestamp?.seconds*1000<lim){
@@ -3916,6 +3974,7 @@ window.enviarCondicion=async()=>{
   try{
     await addDoc(collection(db,'ciudades',U.ciudad.toLowerCase(),'alertas'),{
       tipo:'condicion',subTipo:condicionSel,
+      lat:puntosMeta[punto]?.lat??null,lng:puntosMeta[punto]?.lng??null,geo:celda(puntosMeta[punto]?.lat,puntosMeta[punto]?.lng),
       punto,sentido:'ambos',
       nota:(labels[condicionSel]||condicionSel)+' — '+document.getElementById('iNotaCond').value,
       activa:true,confirmaciones:0,yaPasaron:0,
@@ -4015,7 +4074,7 @@ window.cargarHistorial=async()=>{
   try{
     let items=[];
     if(histTab==='alertas'){
-      const snap=await getDocs(collection(db,'ciudades',ciudad,'alertas'));
+      const snap=await getDocs(query(collection(db,'ciudades',ciudad,'alertas'),where('conductorId','==',U.uid)));
       snap.forEach(d=>{const data=d.data();if(data.conductorId===U.uid)items.push({id:d.id,...data,_tipo:'alerta'});});
       items.sort((a,b)=>(b.timestamp?.seconds||0)-(a.timestamp?.seconds||0));
       if(!items.length){lista.innerHTML='<div class="pub-empty">📭 Aún no has reportado alertas</div>';return;}
@@ -4065,7 +4124,7 @@ async function cargarEstadisticasPerfil(){
   const ciudad=U.ciudad.toLowerCase();
   try{
     // Alertas reportadas
-    const alSnap=await getDocs(collection(db,'ciudades',ciudad,'alertas'));
+    const alSnap=await getDocs(query(collection(db,'ciudades',ciudad,'alertas'),where('conductorId','==',U.uid)));
     let alCount=0;alSnap.forEach(d=>{if(d.data().conductorId===U.uid)alCount++;});
     document.getElementById('statAlertas').textContent=alCount;
     // Viajes

@@ -1000,6 +1000,8 @@ window.guardarFranja=async()=>{
     toast(on?'📢 Franja activada en todos los dispositivos':'⏸ Franja desactivada');
   }catch(e){toast('❌ '+e.message,'error');}
 };
+// Apagar el interruptor aplica el cambio de inmediato
+document.getElementById('togFranja').addEventListener('change',e=>{if(!e.target.checked)apagarFranja();});
 window.apagarFranja=async()=>{
   try{await setDoc(doc(db,'config','plataforma'),{franjaActiva:false},{merge:true});document.getElementById('togFranja').checked=false;toast('⏸ Franja apagada');}
   catch(e){toast('❌ '+e.message,'error');}
