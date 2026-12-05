@@ -2234,6 +2234,7 @@ async function ubicarPuntoSinGps(nombre,lat,lng){
 let miPos=null,vigiaProx=null,pantallaFija=null;
 const avisadas=new Set();
 function iniciarProximidad(){
+  setTimeout(enviarColaP,2000); // reportes que quedaron pendientes
   if(vigiaProx!=null||!navigator.geolocation)return;
   vigiaProx=navigator.geolocation.watchPosition(p=>{if(p.coords.accuracy>200)return;miPos={lat:p.coords.latitude,lng:p.coords.longitude,t:Date.now()};revisarProximidad();},e=>console.warn('GPS proximidad',e.message),{enableHighAccuracy:true,maximumAge:3000});
   setInterval(revisarProximidad,5000);
@@ -2274,28 +2275,70 @@ function avisarCercania(a,d){
 
 const slugPunto=p=>p.toLowerCase().replace(/[^a-z0-9]+/g,'-');
 
+// ── PATRULLA: se guarda primero en el celular y se envía cuando hay señal ──
+const VIGENCIA_COLA_MS=30*60000;
+const leerColaP=()=>{try{return JSON.parse(localStorage.getItem('rl_colaP'))||[];}catch(e){return[];}};
+const guardarColaP=c=>{try{localStorage.setItem('rl_colaP',JSON.stringify(c));}catch(e){}};
+const quitarDeColaP=id=>guardarColaP(leerColaP().filter(x=>x.id!==id));
+const conLimite=(p,ms)=>Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error('sin respuesta')),ms))]);
+
+async function registrarPatrulla(r){
+  const ciudad=r.ciudad,{lat,lng}=r;
+  await cargarPuntos();
+  // 1. ¿Hay un punto ya fijado en esta área? (unos metros antes o después cuenta igual)
+  const cercano=puntoMasCercano(lat,lng,RADIO_ALERTA_M);
+  const snap=await getDocs(query(collection(db,'ciudades',ciudad,'alertas'),where('activa','==',true)));
+  const previa=snap.docs.find(d=>{const a=d.data();return a.tipo==='patrulla'&&((cercano&&a.punto===cercano.nombre)||(a.lat!=null&&distanciaMetros(lat,lng,a.lat,a.lng)<=RADIO_ALERTA_M));});
+  const punto=previa?previa.data().punto:cercano?cercano.nombre:await asegurarPunto(lat,lng).catch(()=>nombreDelLugar(lat,lng));
+  const refLibre=doc(db,'ciudades',ciudad,'confLibrePorPunto',slugPunto(punto));
+  const libre=await getDoc(refLibre);
+  // Si después de este reporte alguien confirmó vía libre, ya no se publica
+  if(libre.exists()&&(libre.data().ultimaConfirmacion?.seconds||0)*1000>r.t)return{estado:'libre',punto};
+  const hora=Date.now()-r.t<60000?serverTimestamp():Timestamp.fromDate(new Date(r.t));
+  if(previa){
+    const a=previa.data(),anterior=(a.ultimaConfirmacion?.seconds||a.timestamp?.seconds||0)*1000;
+    if(a.ultimaClave!==r.id){
+      await updateDoc(previa.ref,{ultimaClave:r.id,...(r.t>anterior?{ultimaConfirmacion:hora}:{}),...(a.conductorId!==r.uid?{confirmaciones:(a.confirmaciones||0)+1}:{})});
+    }
+  }else{
+    const m=puntosMeta[punto]?.lat!=null?puntosMeta[punto]:r; // la alerta queda en la ubicación fijada del punto
+    await setDoc(doc(db,'ciudades',ciudad,'alertas',r.id),{tipo:'patrulla',punto,destino:null,sentido:'ambos',nota:'',activa:true,confirmaciones:0,yaPasaron:0,conductorId:r.uid,conductorNombre:r.nombre,lat:m.lat,lng:m.lng,radio:RADIO_ALERTA_M,timestamp:hora,ciudad});
+  }
+  if(libre.exists())await deleteDoc(refLibre).catch(()=>{});
+  return{estado:previa?'confirmada':'nueva',punto};
+}
+
+let enviandoColaP=false;
+async function enviarColaP(){
+  if(enviandoColaP||!U||!navigator.onLine)return;
+  enviandoColaP=true;
+  try{
+    for(const r of leerColaP()){
+      if(Date.now()-r.t>VIGENCIA_COLA_MS){quitarDeColaP(r.id);toast('⌛ Un reporte sin enviar pasó de 30 minutos y se descartó','warning');continue;}
+      if(r.uid!==U.uid||r.ciudad!==U.ciudad.toLowerCase())continue;
+      try{
+        const res=await conLimite(registrarPatrulla(r),15000);
+        quitarDeColaP(r.id);
+        if(res.estado==='libre')toast('🟢 '+res.punto+' ya fue marcado como vía libre; no se envió');
+        else{tonoR(SND.vol);toast(res.estado==='nueva'?'🚓 Patrulla reportada en '+res.punto:'🚓 Patrulla confirmada en '+res.punto);}
+      }catch(e){console.warn('Reporte pendiente',e);toast('📴 Guardado, se enviará al volver la señal','warning');break;}
+    }
+  }finally{enviandoColaP=false;}
+}
+window.addEventListener('online',()=>setTimeout(enviarColaP,1500));
+setInterval(enviarColaP,30000);
+
 window.alertaPatrulla=async()=>{
   if(inact){toast('⚠️ Actívate primero','warning');return;}
-  if(!navigator.onLine){toast('⚠️ Sin conexión: la alerta no se envió','error');return;}
   const btn=document.getElementById('btnPatrulla');if(btn.disabled)return;btn.disabled=true;
   toast('📡 Ubicando...','info');
   try{
     const{lat,lng}=await ubicacionActual();
-    const ciudad=U.ciudad.toLowerCase();
-    const previas=await alertasEnRadio(lat,lng,['patrulla']);
-    if(previas.length){
-      const p=previas[0],a=p.data(),otro=a.conductorId!==U.uid;
-      await updateDoc(p.ref,{ultimaConfirmacion:serverTimestamp(),...(otro?{confirmaciones:(a.confirmaciones||0)+1}:{})});
-      try{await deleteDoc(doc(db,'ciudades',ciudad,'confLibrePorPunto',slugPunto(a.punto)));}catch(e){}
-      toast('🚓 Patrulla confirmada en '+a.punto);
-    }
-    else{
-      let punto;try{punto=await asegurarPunto(lat,lng);}catch(e){punto=await nombreDelLugar(lat,lng);}
-      await addDoc(collection(db,'ciudades',ciudad,'alertas'),{tipo:'patrulla',punto,destino:null,sentido:'ambos',nota:'',activa:true,confirmaciones:0,yaPasaron:0,conductorId:U.uid,conductorNombre:U.nombre,lat,lng,radio:RADIO_ALERTA_M,timestamp:serverTimestamp(),ciudad});
-      try{await deleteDoc(doc(db,'ciudades',ciudad,'confLibrePorPunto',slugPunto(punto)));}catch(e){}
-      tonoR(SND.vol);toast('🚓 Patrulla reportada en '+punto);
-    }
-  }catch(e){toast('❌ No se envió la alerta: '+(e.code===1?'permite el acceso a la ubicación':e.message||'activa el GPS'),'error');}
+    const t=Date.now();
+    guardarColaP([...leerColaP(),{id:'p_'+U.uid+'_'+t,uid:U.uid,nombre:U.nombre,ciudad:U.ciudad.toLowerCase(),lat,lng,t}]);
+    if(!navigator.onLine)toast('📴 Guardado, se enviará al volver la señal','warning');
+    else await enviarColaP();
+  }catch(e){toast('❌ No se tomó el reporte: '+(e.code===1?'permite el acceso a la ubicación':e.message||'activa el GPS'),'error');}
   btn.disabled=false;
 };
 
