@@ -604,6 +604,14 @@
     .btn-libre{width:calc(50% - 51px)}
     .btn-patrulla{position:fixed;bottom:144px;left:calc(50% - 27px);width:calc(50% - 51px);height:54px;background:linear-gradient(135deg,#2563eb,#1e3a8a);color:white;border:2px solid #93c5fd;border-radius:27px;display:none;align-items:center;justify-content:center;gap:6px;cursor:pointer;z-index:51;box-shadow:0 4px 20px rgba(37,99,235,0.6);font-family:'Sora',sans-serif;font-size:13px;font-weight:800;padding:0 4px}
     .btn-patrulla.show{display:flex}
+    body.es-conductor #nChat,body.es-conductor #nHist{display:flex}
+    body.es-conductor #btnBackVia.show{display:flex!important}
+    /* El conductor ya no navega entre ciudades */
+    body.es-conductor #chipsVecinas,body.es-conductor #barraCiudad{display:none!important}
+    .barra-prox{display:none;margin:12px 16px 0;gap:8px;align-items:stretch;flex-wrap:wrap}
+    body.es-conductor .barra-prox{display:flex}
+    .barra-prox span{flex:1 1 100%;font-size:13px;font-weight:700}
+    .barra-prox button{flex:1;background:var(--elev);border:1px solid var(--bn);border-radius:var(--rlg);padding:10px;color:var(--tp);font:700 13px 'Inter',sans-serif;cursor:pointer}
     .btn-patrulla .bp-ico{font-size:24px}
     .btn-patrulla:disabled{opacity:.6}
     .btn-sos span{font-size:8px;font-weight:800;letter-spacing:0.5px;margin-top:-2px}
@@ -710,7 +718,12 @@
   <!-- VÍA -->
   <div class="pant on co" id="pVia">
     <!-- Barra de ciudad activa + explorador -->
-    <div style="margin:12px 16px 0;display:flex;gap:8px;align-items:center">
+    <div class="barra-prox">
+      <span>📡 Alertas por proximidad activas</span>
+      <button type="button" onclick="dondeEstoy()">📍 ¿Dónde estoy?</button>
+      <button type="button" onclick="navGo('pIni')">🛠️ Servicios y anuncios</button>
+    </div>
+    <div id="barraCiudad" style="margin:12px 16px 0;display:flex;gap:8px;align-items:center">
       <div style="flex:1;background:var(--surf);border:1px solid var(--bn);border-radius:var(--rlg);padding:8px 14px;display:flex;align-items:center;gap:8px">
         <span style="font-size:14px">📍</span>
         <span id="ciudadActivaLabel" style="font-size:13px;font-weight:600;flex:1">Tu ciudad</span>
@@ -1618,7 +1631,7 @@ function mostrarApp(){
   const eC=U.rol==='conductor';
   document.querySelectorAll('.co').forEach(el=>el.style.display=eC?'':'none');
   if(!eC){navGo('pIni','nI');document.getElementById('nV').style.display='none';document.getElementById('nChat').style.display='none';}
-  else{navGo('pVia','nV');document.getElementById('btnRet').classList.add('show');document.getElementById('btnLibre')?.classList.add('show');document.getElementById('btnPatrulla')?.classList.add('show');}
+  else{document.body.classList.add('es-conductor');document.getElementById('nV').style.display='none';navGo('pVia','nI');document.getElementById('btnRet').classList.add('show');document.getElementById('btnLibre')?.classList.add('show');document.getElementById('btnPatrulla')?.classList.add('show');}
   const ci=U.ciudad;
   document.getElementById('tCity').textContent=ci;
   document.getElementById('pSaludo').textContent=U.nombre.split(' ')[0];
@@ -2282,11 +2295,16 @@ function escucharZona(lat,lng){
   if(unsubZona)unsubZona();
   unsubZona=onSnapshot(consultaZona(lat,lng),s=>{alertasZona=s.docs.filter(d=>d.data().activa).map(d=>({id:d.id,...d.data()}));revisarProximidad();},e=>{console.warn('Zonas GPS sin índice o regla',e);alertasZona=[];});
 }
+function alertasCajon(){
+  if(!CIUDADES_RUTA.includes(U?.ciudad?.toLowerCase()))return _alertasCache;
+  const extra=CIUDADES_RUTA.flatMap(c=>alertasRespaldo[c]||[]).filter(a=>!a.fuera);
+  return[...new Map([..._alertasCache,...extra].map(a=>[a.id,a])).values()];
+}
 // Respaldo: ciudades de la ruta fija y la propia
 const alertasRespaldo={};let respaldoActivo=false;
 function escucharRespaldo(){
   if(respaldoActivo)return;respaldoActivo=true;
-  ciudadesRespaldo().forEach(c=>onSnapshot(collection(db,'ciudades',c,'alertas'),s=>{alertasRespaldo[c]=s.docs.filter(d=>d.data().activa).map(d=>({id:d.id,...d.data()}));revisarProximidad();},e=>console.warn(e)));
+  ciudadesRespaldo().forEach(c=>onSnapshot(collection(db,'ciudades',c,'alertas'),s=>{alertasRespaldo[c]=s.docs.filter(d=>d.data().activa).map(d=>({id:d.id,...d.data()}));repintarPaneles();revisarProximidad();},e=>console.warn(e)));
 }
 let miPos=null,vigiaProx=null,pantallaFija=null;
 const avisadas=new Set();
@@ -2390,6 +2408,16 @@ async function enviarColaP(){
 window.addEventListener('online',()=>setTimeout(enviarColaP,1500));
 setInterval(enviarColaP,30000);
 
+// Abre Google Maps en la posición actual (enlace normal, sin clave)
+window.dondeEstoy=async()=>{
+  toast('📡 Ubicando...','info');
+  try{
+    const{lat,lng}=await ubicacionActual();
+    const url=`https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
+    if(!window.open(url,'_blank'))location.href=url;
+  }catch(e){toast('⚠️ Activa la ubicación para abrir el mapa','warning');}
+};
+
 window.alertaPatrulla=async()=>{
   if(inact){toast('⚠️ Actívate primero','warning');return;}
   const btn=document.getElementById('btnPatrulla');if(btn.disabled)return;btn.disabled=true;
@@ -2478,7 +2506,7 @@ function escucharConfLibrePorPunto(){
 // y confirmación de vía libre para el mismo punto: gana el más reciente (exclusión mutua visual).
 function resolverEstadosPuntos(){
   const lim=Date.now()-1800000; // 30 min
-  const retenes=_alertasCache.filter(a=>(a.tipo==='reten'||a.tipo==='patrulla')&&((a.ultimaConfirmacion?.seconds||a.timestamp?.seconds||0)*1000>lim));
+  const retenes=alertasCajon().filter(a=>(a.tipo==='reten'||a.tipo==='patrulla')&&((a.ultimaConfirmacion?.seconds||a.timestamp?.seconds||0)*1000>lim));
   const libres=Object.values(_confLibreCache).filter(c=>c.ultimaConfirmacion?.seconds*1000>lim);
   const retenMap={};
   retenes.forEach(r=>{
@@ -4064,6 +4092,8 @@ function mostrarBtnSOS(visible){
 // Mostrar SOS solo cuando el conductor está en pantalla vía
 const _navGoOrig=window.navGo;
 window.navGo=(id,nid)=>{
+  if(U?.rol==='conductor'&&id==='pIni'&&nid==='nI'){id='pVia';} // la casita lleva a los reportes
+  if(U?.rol==='conductor'&&id==='pVia')nid='nI';
   _navGoOrig(id,nid);
   mostrarBtnSOS(id==='pVia'&&U?.rol==='conductor'&&!inact);
   const ca=document.getElementById('conductorActions');

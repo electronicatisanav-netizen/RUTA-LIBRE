@@ -5,18 +5,31 @@ service cloud.firestore {
     match /ciudades/{ciudad} {
 
       // Usuarios: cualquiera puede crear su propio perfil y leer perfiles
-      // (se necesita leer para listar conductores/pasajeros). Solo el
-      // panel admin (autenticado) puede editar créditos/bloqueo de otros.
+      // (se necesita leer para listar conductores/pasajeros). Además de
+      // "solo admin autenticado" para editar cualquier campo, se permiten
+      // sin login los campos puntuales que la propia app auto-gestiona:
+      // - inactivo: el conductor se activa/desactiva a sí mismo
+      // - estrellas/totalRatings: se recalculan al recibir una calificación
+      // - creditos: sin login solo pueden bajar, nunca subir
       match /usuarios/{uid} {
         allow read: if true;
         allow create: if true;
-        allow update, delete: if request.auth != null
-          || (request.resource.data.diff(resource.data).affectedKeys()
-                .hasOnly(['inactivo']));
+        allow delete: if request.auth != null;
+        allow update: if request.auth != null
+          || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['inactivo']))
+          || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['estrellas','totalRatings']))
+          || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['creditos'])
+              && request.resource.data.creditos >= 0
+              && request.resource.data.creditos < resource.data.creditos);
       }
 
       // Alertas de vía (retenes, accidentes, patrulla, SOS): públicas
       match /alertas/{alertaId} {
+        allow read, write: if true;
+      }
+
+      // Confirmaciones de "vía libre" por punto
+      match /confLibrePorPunto/{puntoId} {
         allow read, write: if true;
       }
 
@@ -30,18 +43,28 @@ service cloud.firestore {
         allow read, write: if true;
       }
 
+      // Calificaciones de conductores
+      match /ratings/{ratingId} {
+        allow read, write: if true;
+      }
+
+      // Salidas publicadas por conductores (anuncios de "salgo en X minutos")
+      match /salidas/{salidaId} {
+        allow read, write: if true;
+      }
+
       // Chat de conductores
       match /chat/{msgId} {
         allow read, write: if true;
       }
 
-      // Puntos de referencia de la ciudad — lectura pública,
-      // escritura solo desde el panel admin
-      // Conductores: pueden crear puntos y ubicar una sola vez los que no tienen GPS.
-      // Editar, ordenar y borrar: solo el administrador.
+      // Puntos de referencia de la ciudad.
+      // - Los conductores pueden crear puntos nuevos.
+      // - Un punto SIN ubicación puede ubicarse una sola vez (lat, lng, orden).
+      // - Renombrar, reordenar, mover y borrar: solo el admin autenticado.
       match /puntos/{puntoId} {
         allow read: if true;
-        allow create: if true;
+        allow create: if request.auth != null || !('enRuta' in request.resource.data);
         allow update: if request.auth != null
           || (resource.data.get('lat', null) == null
               && request.resource.data.diff(resource.data).affectedKeys()
@@ -49,19 +72,26 @@ service cloud.firestore {
         allow delete: if request.auth != null;
       }
 
-      match /confLibrePorPunto/{id} { allow read, write: if true; }
-      match /salidas/{id} { allow read, write: if true; }
-      match /ratings/{id} { allow read, write: if true; }
-      match /config/{id} {
-        allow read: if true;
-        allow write: if request.auth != null;
-      }
-
-      // Anuncios / publicidad — lectura pública, escritura solo admin
+      // Anuncios / publicidad — lectura pública, escritura solo admin autenticado
       match /anuncios/{anuncioId} {
         allow read: if true;
         allow write: if request.auth != null;
       }
+
+      // Interruptor de edición de puntos: lectura pública, escritura solo
+      // desde el panel admin (autenticado) con el botón 🔒 Bloquear/Reabrir.
+      // La app de conductores nunca puede escribir aquí.
+      match /config/{docId} {
+        allow read: if true;
+        allow write: if request.auth != null;
+      }
+    }
+
+    // Registro automático de ciudades nuevas (para sugerencias futuras) — la app
+    // auto-gestiona esto sin login, por eso queda abierto.
+    match /ciudadesRegistradas/{key} {
+      allow read: if true;
+      allow write: if true;
     }
 
     // Configuración global de la plataforma — lectura pública,
@@ -71,7 +101,10 @@ service cloud.firestore {
       allow write: if request.auth != null;
     }
 
-    match /ciudadesRegistradas/{id} { allow read, write: if true; }
+    // Lectura de alertas por zona GPS (todas las ciudades)
+    match /{ruta=**}/alertas/{alertaId} {
+      allow read: if true;
+    }
 
     // Todo lo demás: denegado por defecto
     match /{document=**} {
