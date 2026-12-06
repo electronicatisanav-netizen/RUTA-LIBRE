@@ -215,6 +215,22 @@
     .btn-wsp-pub{background:var(--wsp);color:white;border:none;border-radius:var(--rfl);padding:7px 14px;font-size:12px;font-weight:700;cursor:pointer;font-family:'Inter',sans-serif}
     .btn-gps-pub{background:var(--elev);border:1px solid var(--bn);border-radius:var(--rfl);padding:7px 14px;font-size:12px;color:var(--ts);cursor:pointer;font-family:'Inter',sans-serif}
     .pub-empty{text-align:center;padding:20px;color:var(--tm);font-size:13px}
+    .svc-wrap{display:grid;gap:10px;grid-column:1/-1}
+    .svc-card{background:var(--surf);border:1px solid var(--bs);border-radius:var(--rlg);padding:14px;transition:all .2s}
+    .svc-card.act{border-color:rgba(34,197,94,.5);background:rgba(34,197,94,.08)}
+    .svc-card.esp{border-color:rgba(245,158,11,.5);background:rgba(245,158,11,.08)}
+    .svc-top{display:flex;align-items:center;gap:12px;cursor:pointer}
+    .svc-ico{font-size:34px;line-height:1}
+    .svc-nom{font-family:'Sora',sans-serif;font-size:14px;font-weight:700}
+    .svc-est{font-size:12px;color:var(--ts);margin-top:3px;line-height:1.35}
+    .svc-pill{font-size:10px;font-weight:800;border-radius:999px;padding:3px 9px;white-space:nowrap}
+    .svc-pill.act{background:rgba(34,197,94,.18);color:#22c55e}
+    .svc-pill.esp{background:rgba(245,158,11,.18);color:#f59e0b}
+    .svc-btns{display:flex;gap:8px;margin-top:11px}
+    .svc-btns button{flex:1;border:1px solid var(--bn);background:var(--elev);color:var(--tp);border-radius:var(--rmd);padding:10px 6px;font-size:12px;font-weight:700;cursor:pointer;font-family:'Inter',sans-serif}
+    .svc-btns button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+    .svc-btns button:active{transform:scale(.97)}
+    #cobroBanner{margin:8px 12px 0;border-radius:var(--rmd);padding:10px 12px;font-size:12px;line-height:1.4}
     .serv-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
     .sg-item{background:var(--surf);border:1px solid var(--bs);border-radius:var(--rlg);padding:18px 12px;text-align:center;cursor:pointer;transition:all 0.2s}
     .sg-item:hover{border-color:var(--acc)}.sg-item.off{opacity:0.4;cursor:not-allowed;pointer-events:none}
@@ -718,6 +734,7 @@
 
   <!-- VÍA -->
   <div class="pant on co" id="pVia">
+    <div id="cobroBanner" style="display:none"></div>
     <!-- Barra de ciudad activa + explorador -->
     <div class="barra-prox">
       <span>📡 Alertas por proximidad activas</span>
@@ -880,8 +897,16 @@
       <div class="pub-lista" id="pubLista"><div class="pub-empty">Cargando...</div></div>
       <div class="p2-title" style="margin-bottom:10px">🛠️ Servicios</div>
       <div class="serv-grid">
-        <div class="sg-item" onclick="abrirServicio('transporte')"><span class="sg-ico">🚗</span><span class="sg-nom">Transporte</span><span class="sg-des">Solicitar viaje</span></div>
-        <div class="sg-item" onclick="abrirServicio('encomiendas')"><span class="sg-ico">📦</span><span class="sg-nom">Encomiendas</span><span class="sg-des">Enviar paquetes</span></div>
+        <div class="svc-wrap">
+          <div class="svc-card" id="svcTrans">
+            <div class="svc-top" onclick="abrirServicio('transporte')"><span class="svc-ico">🚗</span><div style="flex:1;min-width:0"><div class="svc-nom">Transporte</div><div class="svc-est" id="svcTransEst">Solicita un viaje con conductores de la ruta</div></div><span class="svc-pill" id="svcTransPill" style="display:none"></span></div>
+            <div class="svc-btns"><button class="pri" id="svcTransBtn" onclick="abrirServicio('transporte')">🚗 Pedir viaje</button><button onclick="abrirServicio('transporte-lista')">📋 Mis viajes<span id="svcTransN"></span></button><button id="svcTransWsp" style="display:none">💬 Conductor</button></div>
+          </div>
+          <div class="svc-card" id="svcEnc">
+            <div class="svc-top" onclick="abrirServicio('encomiendas')"><span class="svc-ico">📦</span><div style="flex:1;min-width:0"><div class="svc-nom">Encomiendas</div><div class="svc-est" id="svcEncEst">Envía paquetes con conductores de confianza</div></div><span class="svc-pill" id="svcEncPill" style="display:none"></span></div>
+            <div class="svc-btns"><button class="pri" id="svcEncBtn" onclick="abrirServicio('encomiendas')">📦 Enviar paquete</button><button onclick="abrirServicio('encomiendas-lista')">📋 Mis envíos<span id="svcEncN"></span></button><button id="svcEncWsp" style="display:none">💬 Conductor</button></div>
+          </div>
+        </div>
         <div class="sg-item co" onclick="abrirServicio('chat')"><span class="sg-ico">💬</span><span class="sg-nom">Chat</span><span class="sg-des">Conductores</span></div>
         <div class="sg-item" onclick="abrirWsp()"><span class="sg-ico">📣</span><span class="sg-nom">Anúnciate</span><span class="sg-des">Tu negocio aquí</span></div>
         <div class="sg-item" id="srv4" onclick="abrirPantallaSalidas()"><span class="sg-ico">🚌</span><span class="sg-nom">Salidas</span><span class="sg-des">Ver o publicar</span></div>
@@ -959,12 +984,12 @@
       <div style="font-family:'Sora',sans-serif;font-size:16px;font-weight:700;margin-bottom:14px">💰 Mis Créditos</div>
       <div class="cred-hero">
         <div class="cred-big" id="credSaldo">0</div>
-        <div class="cred-label">créditos disponibles</div>
+        <div class="cred-label" id="credLbl">créditos disponibles</div>
         <button onclick="abrirWsp()" style="margin-top:14px;background:var(--wsp);color:white;border:none;border-radius:var(--rfl);padding:9px 22px;font-size:13px;font-weight:700;cursor:pointer;font-family:'Inter',sans-serif">📲 Recargar por WhatsApp</button>
       </div>
       <div style="background:var(--surf);border:1px solid var(--bs);border-radius:var(--rlg);padding:14px">
         <div style="font-size:12px;font-weight:700;margin-bottom:8px">¿Para qué sirven?</div>
-        <div style="font-size:12px;color:var(--ts);line-height:1.8">📦 Tomar encomienda: <strong style="color:var(--tp)">1 crédito</strong><br>📣 Anunciarse (mes): <strong style="color:var(--tp)">5 créditos</strong><br>🎁 Bienvenida: <strong style="color:var(--v)">+10 gratis</strong></div>
+        <div id="credInfo" style="font-size:12px;color:var(--ts);line-height:1.8">📦 Tomar encomienda: <strong style="color:var(--tp)">1 crédito</strong><br>📣 Anunciarse (mes): <strong style="color:var(--tp)">5 créditos</strong><br>🎁 Bienvenida: <strong style="color:var(--v)">+10 gratis</strong></div>
       </div>
     </div>
   </div>
@@ -1139,13 +1164,13 @@
 <!-- MODALES -->
 <div class="mov" id="mRep">
   <div class="mc">
-    <div class="mh"></div><div class="mt">🚨 Reportar novedad</div><div class="ms">Tu alerta llegará a todos los conductores activos</div>
+    <div class="mh"></div><div class="mt">🚨 Reportar novedad</div><div class="ms">Toca el tipo y se envía al instante con tu GPS, a todos los que se acerquen</div>
     <div class="slbl">¿Qué encontraste?</div>
     <div class="tipo-g">
-      <div class="tipo-b" id="tR" onclick="sTipo('reten')"><span class="ti">🚔</span><span class="tt">Retén policial</span></div>
-      <div class="tipo-b" id="tA" onclick="sTipo('accidente')"><span class="ti">⚠️</span><span class="tt">Accidente</span></div>
-      <div class="tipo-b" id="tP" onclick="sTipo('patrulla')"><span class="ti">🚓</span><span class="tt">Patrulla en movimiento</span></div>
-      <div class="tipo-b" id="tO" onclick="sTipo('otro')"><span class="ti">🚧</span><span class="tt">Otra novedad</span></div>
+      <div class="tipo-b" id="tR" onclick="sTipoRapido('reten')"><span class="ti">🚔</span><span class="tt">Retén policial</span></div>
+      <div class="tipo-b" id="tA" onclick="sTipoRapido('accidente')"><span class="ti">⚠️</span><span class="tt">Accidente</span></div>
+      <div class="tipo-b" id="tP" onclick="sTipoRapido('patrulla')"><span class="ti">🚓</span><span class="tt">Patrulla en movimiento</span></div>
+      <div class="tipo-b" id="tO" onclick="sTipoRapido('otro')"><span class="ti">🚧</span><span class="tt">Otra novedad</span></div>
     </div>
     <div class="slbl">¿En qué punto?</div>
     <div class="pto-d"><div><div class="pto-l">GPS</div><div class="pto-v" id="pGps">Detectando...</div></div>
@@ -1153,7 +1178,7 @@
     </div>
     <div class="nvo-pto" id="nvoP"><input type="text" id="iNvoP" class="inp" placeholder="¿Cómo se llama este lugar?"></div>
     <div class="nvo-pto" id="destP"><div class="slbl" style="margin-top:0">¿Hacia dónde se dirige la patrulla?</div><input type="text" id="iDestP" class="inp" placeholder="Ej: hacia Yopal, hacia el centro..."></div>
-    <div class="slbl">¿En qué sentido?</div>
+    <div class="slbl">¿En qué sentido? (opcional — por defecto ambos)</div>
     <div class="sent-g">
       <div class="sent-b" id="sI" onclick="sSent('ida')">➡️ Hacia Yopal</div>
       <div class="sent-b" id="sV" onclick="sSent('vuelta')">⬅️ Hacia Tauramena</div>
@@ -1519,7 +1544,11 @@ function actualizarFavicon(estado){
 function rrect(ctx,x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.lineTo(x+w-r,y);ctx.quadraticCurveTo(x+w,y,x+w,y+r);ctx.lineTo(x+w,y+h-r);ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);ctx.lineTo(x+r,y+h);ctx.quadraticCurveTo(x,y+h,x,y+h-r);ctx.lineTo(x,y+r);ctx.quadraticCurveTo(x,y,x+r,y);ctx.closePath();}
 
 // ── COLOR CARRITO ──
-function aplicarColor(c){const car=c||'#ef4444';['splashCar','obCar','tbarCar'].forEach(id=>{const el=document.getElementById(id);if(el)el.style.filter=colorFilter(car);});}
+const carSVG=c=>`<svg viewBox="0 0 64 36" style="width:1.55em;height:.9em;vertical-align:-.12em;overflow:visible" aria-hidden="true"><path d="M4 24c0-3 1-5 4-6l8-1 6-9c1-1.5 2.5-2 4-2h16c2 0 3.5.8 4.6 2.2L51 17l6 1.5c3 .8 4 2.5 4 5.5v3c0 1.2-.8 2-2 2H6c-1.2 0-2-.8-2-2z" fill="${c}"/><path d="M23 10.5h9v6.5H18.5zM35 10.5h8.5l4.5 6.5H35z" fill="#cfe8ff" opacity=".9"/><circle cx="17" cy="29" r="6" fill="#111"/><circle cx="17" cy="29" r="2.6" fill="#bbb"/><circle cx="47" cy="29" r="6" fill="#111"/><circle cx="47" cy="29" r="2.6" fill="#bbb"/></svg>`;
+function aplicarColor(c){const car=c||'#ef4444';try{localStorage.setItem('rl_car',car);}catch(e){}['splashCar','obCar','tbarCar'].forEach(id=>{const el=document.getElementById(id);if(el){el.style.filter='none';el.innerHTML=carSVG(car);}});}
+let _carIni=null;try{_carIni=localStorage.getItem('rl_car');}catch(e){}
+aplicarColor(_carIni||CFG.carColor);
+setTimeout(()=>{try{cargarCFG();}catch(e){}},0);
 function colorFilter(hex){const m={'#ef4444':'hue-rotate(0deg)','#22c55e':'hue-rotate(120deg) saturate(1.2)','#f59e0b':'hue-rotate(40deg) saturate(1.5)','#3b82f6':'hue-rotate(220deg) saturate(1.2)','#8b5cf6':'hue-rotate(270deg) saturate(1.2)'};return m[hex]||'hue-rotate(0deg)';}
 
 // ── ONBOARDING ──
@@ -1533,7 +1562,7 @@ window.registrar=async()=>{
   b.disabled=true;b.textContent='Creando cuenta...';
   try{
     const uid='u_'+Date.now()+'_'+Math.random().toString(36).substr(2,5);
-    const u={uid,nombre:n,telefono:t.replace(/\D/g,''),ciudad:c,rol:rolEl,creditos:10,bloqueado:false,fechaReg:new Date().toISOString()};
+    const u={uid,nombre:n,telefono:t.replace(/\D/g,''),ciudad:c,rol:rolEl,creditos:Number.isFinite(+CFG.creditosBienvenida)?+CFG.creditosBienvenida:10,cobroActivo:false,bloqueado:false,fechaReg:new Date().toISOString()};
     await setDoc(doc(db,'ciudades',c.toLowerCase(),'usuarios',uid),u);
     localStorage.setItem('rl_u',JSON.stringify(u));
     // Doble respaldo: guardar UID separado para recuperación
@@ -1637,8 +1666,7 @@ function escucharMiCuenta(){
     U={...U,...d};guardarSesion(U);
     pantallaSuspendido(!!d.bloqueado);
     if(cambioRol){location.reload();return;}
-    const c=U.creditos||0;
-    document.getElementById('pCred2').textContent=c+' créditos';document.getElementById('credSaldo').textContent=c;
+    pintarCreditos();pintarBannerCobro();
   },e=>console.warn('Mi cuenta',e));
 }
 function pantallaSuspendido(si){
@@ -1669,9 +1697,9 @@ function mostrarApp(){
   document.getElementById('pNom').textContent=U.nombre;document.getElementById('pTel').textContent=U.telefono;
   document.getElementById('pCiu').textContent=ci;document.getElementById('pRol').textContent=eC?'Conductor':'Pasajero';
   document.getElementById('pRol2').textContent=eC?'Conductor':'Pasajero';document.getElementById('pAv').textContent=eC?'🚗':'👤';
-  document.getElementById('pCred2').textContent=(U.creditos||0)+' créditos';document.getElementById('credSaldo').textContent=U.creditos||0;
+  pintarCreditos();pintarBannerCobro();
   document.getElementById('pFecha').textContent=new Date(U.fechaReg).toLocaleDateString('es-CO');
-  if(!eC){escucharAlertasPas();iniciarProximidad();}loadSnd();cargarCFG();cargarAnuncios(null);cargarPuntos();
+  if(!eC){escucharAlertasPas();iniciarProximidad();escucharMisServiciosPas();}else pintarServiciosPas();loadSnd();cargarCFG();cargarAnuncios(null);cargarPuntos();
   if(eC){escucharAlertasCiudadActiva();escucharEncDisp();escucharSolsDisp();iniciarAutoExpiry();mostrarBtnSOS(true);escucharSolsEnVia();escucharEncEnVia();escucharConfLibrePorPunto();iniciarContadoresHoy();escucharMisServiciosActivos();iniciarProximidad();const ca=document.getElementById('conductorActions');if(ca)ca.classList.add('show');}
   if(deferredPWA)document.getElementById('btnInstalar').style.display='block';
   // Solicitar permisos de notificación (una vez)
@@ -1701,6 +1729,7 @@ function cargarCFG(){
     const f=document.getElementById('franja'),ft=document.getElementById('franjaT');
     if(d.franjaActiva&&d.franjaTexto){f.style.display='block';ft.textContent='📢 '+d.franjaTexto+' ·· 📢 '+d.franjaTexto;}else f.style.display='none';
     if(d.carColor)aplicarColor(d.carColor);
+    pintarCreditos();pintarBannerCobro();
     if(d.catPub&&d.catPub.length)cargarCategorias(d.catPub);
     ['srv4','srv5'].forEach(k=>{if(d[k]&&d[k].activo)activarServicio(k,d[k]);});
   });
@@ -2692,12 +2721,13 @@ window.cerrarM=id=>document.getElementById(id).classList.remove('open');
 window.abrirM=id=>document.getElementById(id).classList.add('open');
 document.querySelectorAll('.mov').forEach(m=>m.addEventListener('click',function(e){if(e.target===this)this.classList.remove('open');}));
 window.enviar=async()=>{
-  if(!tipoR){toast('⚠️ Elige qué encontraste','warning');return;}if(!sentR){toast('⚠️ Elige el sentido','warning');return;}
-  const ahora=Date.now();if(ahora-ultimoReporte<300000){const rest=Math.ceil((300000-(ahora-ultimoReporte))/60000);toast(`⏳ Espera ${rest} min antes de reportar de nuevo`,'warning');return;}
+  if(!tipoR){toast('⚠️ Elige qué encontraste','warning');return;}if(!sentR)sentR='ambos';
+  const ahora=Date.now();if(ahora-ultimoReporte<120000){const rest=Math.ceil((120000-(ahora-ultimoReporte))/60000);toast(`⏳ Espera ${rest} min antes de reportar de nuevo`,'warning');return;}
   let pf=ptoR;const nuevoNom=limpiarNombre(document.getElementById('iNvoP').value);if(!pf&&nuevoNom)pf=nuevoNom;
+  if(!pf&&gpsLat==null){try{const p=await ubicacionActual();gpsLat=p.lat;gpsLng=p.lng;}catch(e){}}
   if(!pf&&gpsLat==null){toast('⚠️ Sin GPS: elige o escribe el punto','warning');return;}
-  let destinoP='';if(tipoR==='patrulla'){destinoP=document.getElementById('iDestP').value.trim();if(!destinoP){toast('⚠️ Indica hacia dónde se dirige la patrulla','warning');return;}}
-  const btn=document.getElementById('btnEnv');btn.disabled=true;btn.textContent='Enviando...';
+  let destinoP='';if(tipoR==='patrulla'){destinoP=document.getElementById('iDestP').value.trim();}
+  const btn=document.getElementById('btnEnv');if(btn.disabled)return;btn.disabled=true;btn.textContent='Enviando...';
   try{
     const ciudad=U.ciudad.toLowerCase();
     // El punto queda registrado para futuros reportes (si falla, el reporte igual se envía)
@@ -2749,7 +2779,7 @@ function escucharEncDisp(){
   onSnapshot(collection(db,'ciudades',U.ciudad.toLowerCase(),'encomiendas'),snap=>{
     let cnt=0;snap.forEach(d=>{if(d.data().activa&&d.data().estado==='esperando')cnt++;});
     const b=document.getElementById('encBadge');if(b){b.textContent=cnt;b.style.display=cnt>0?'flex':'none';}
-    if(prevEnc>=0&&cnt>prevEnc)tonoE();
+    if(prevEnc>=0&&cnt>prevEnc&&serviciosActivos())tonoE();
     prevEnc=cnt;
   });
 }
@@ -2819,13 +2849,10 @@ window.enviarEncomienda=async()=>{
   btn.disabled=false;btn.textContent='📦 Publicar encomienda';
 };
 window.tomarEnc=async id=>{
-  if((U.creditos||0)<1){toast('💰 Sin créditos. Recarga por WhatsApp.','warning');return;}
   try{
     await updateDoc(doc(db,'ciudades',U.ciudad.toLowerCase(),'encomiendas',id),{estado:'en_camino',conductorId:U.uid,conductorNombre:U.nombre,conductorTel:U.telefono});
-    const nc=(U.creditos||0)-1;U.creditos=nc;
-    await updateDoc(doc(db,'ciudades',U.ciudad.toLowerCase(),'usuarios',U.uid),{creditos:nc});
-    document.getElementById('credSaldo').textContent=nc;document.getElementById('pCred2').textContent=nc+' créditos';
-    localStorage.setItem('rl_u',JSON.stringify(U));localStorage.setItem('rl_uid',U.uid);localStorage.setItem('rl_ciudad',U.ciudad.toLowerCase());toast('📦 Encomienda tomada — 1 crédito descontado');
+    const cb=await cobrarServicio('enc');
+    toast('📦 Encomienda tomada'+(cb?' — '+fmtCred(cb)+' crédito(s) descontado(s)':''));
   }catch(e){toast('❌ '+e.message,'error');}
 };
 window.marcarEntregado=async id=>{try{await updateDoc(doc(db,'ciudades',U.ciudad.toLowerCase(),'encomiendas',id),{estado:'entregado',activa:false});toast('✅ Entrega confirmada');}catch(e){toast('❌ '+e.message,'error');}};
@@ -2904,7 +2931,7 @@ function escucharSolsDisp(){
     let cnt=0;snap.forEach(d=>{if(d.data().activa&&d.data().estado==='esperando')cnt++;});
     const b=document.getElementById('pasBadge');
     if(b){b.textContent=cnt;b.style.display=cnt>0?'flex':'none';}
-    if(prevCntSol>=0&&cnt>prevCntSol)tonoP(); // solo si aumentaron
+    if(prevCntSol>=0&&cnt>prevCntSol&&serviciosActivos())tonoP(); // solo si aumentaron
     prevCntSol=cnt;
   });
 }
@@ -2970,7 +2997,7 @@ window.enviarSolicitud=async()=>{
   btn.disabled=false;btn.textContent='🚗 Publicar solicitud';
 };
 window.aceptarViaje=async(id,tel)=>{
-  try{await updateDoc(doc(db,'ciudades',U.ciudad.toLowerCase(),'solicitudes',id),{estado:'aceptada',conductorId:U.uid,conductorNombre:U.nombre,conductorTel:U.telefono});toast('✅ Viaje aceptado');setTimeout(()=>window.open(`https://wa.me/57${tel}?text=${encodeURIComponent('Hola, soy '+U.nombre+' de RUTA LIBRE. Vi tu solicitud y puedo llevarte. ¿Seguimos?')}`,'_blank'),500);}
+  try{await updateDoc(doc(db,'ciudades',U.ciudad.toLowerCase(),'solicitudes',id),{estado:'aceptada',conductorId:U.uid,conductorNombre:U.nombre,conductorTel:U.telefono});await cobrarServicio('viaje');toast('✅ Viaje aceptado');setTimeout(()=>window.open(`https://wa.me/57${tel}?text=${encodeURIComponent('Hola, soy '+U.nombre+' de RUTA LIBRE. Vi tu solicitud y puedo llevarte. ¿Seguimos?')}`,'_blank'),500);}
   catch(e){toast('❌ '+e.message,'error');}
 };
 window.cancelarSol=async id=>{if(!confirm('¿Cancelar solicitud?'))return;try{await updateDoc(doc(db,'ciudades',U.ciudad.toLowerCase(),'solicitudes',id),{estado:'cancelada',activa:false});toast('❌ Solicitud cancelada');}catch(e){toast('❌ '+e.message,'error');}};
@@ -3295,7 +3322,7 @@ window.aceptarViajeDrawer = async (id, tel, nombre, origen, destino, puntoRecogi
   try{
     await updateDoc(doc(db,'ciudades',ciudad,'solicitudes',id),{
       estado:'aceptada', conductorId:U.uid, conductorNombre:U.nombre, conductorTel:U.telefono
-    });
+    });await cobrarServicio('viaje');
     cerrarDrawer('pas');
     // Animación confirmación
     mostrarConfirmacion('✅', '¡Viaje tomado!', 'Notificando a '+nombre+'...');
@@ -3343,7 +3370,7 @@ window.tomarViajeDrawer = async (id, tel, nombre, origen, destino) => {
   try {
     await updateDoc(doc(db,'ciudades',ciudad,'solicitudes',id), {
       estado:'aceptada', conductorId:U.uid, conductorNombre:U.nombre, conductorTel:U.telefono
-    });
+    });await cobrarServicio('viaje');
     cerrarDrawer('pas');
     mostrarConfirmacion('✅','¡Viaje tomado!','Notificando a '+nombre+'...');
     // WhatsApp al pasajero con info completa del conductor
@@ -3358,17 +3385,12 @@ window.tomarViajeDrawer = async (id, tel, nombre, origen, destino) => {
 
 // ── TOMAR ENCOMIENDA DESDE DRAWER ──
 window.tomarEncDrawer = async (id, telRemitente, desc, nombreRemitente) => {
-  if((U.creditos||0)<1) { toast('💰 Sin créditos. Recarga por WhatsApp.','warning'); return; }
   const ciudad = U.ciudad.toLowerCase();
   try {
     await updateDoc(doc(db,'ciudades',ciudad,'encomiendas',id), {
       estado:'en_camino', conductorId:U.uid, conductorNombre:U.nombre, conductorTel:U.telefono
     });
-    const nc = (U.creditos||0)-1; U.creditos=nc;
-    await updateDoc(doc(db,'ciudades',ciudad,'usuarios',U.uid), {creditos:nc});
-    guardarSesion(U);
-    document.getElementById('credSaldo').textContent = nc;
-    document.getElementById('pCred2').textContent = nc+' créditos';
+    await cobrarServicio('enc');
     cerrarDrawer('enc');
     mostrarConfirmacion('📦','¡Encomienda tomada!','Contactando a '+nombreRemitente+'...');
     // WhatsApp al remitente
@@ -3674,7 +3696,7 @@ function escucharSolsEnVia(){
     const cnt=document.getElementById('cntPas');
     if(cnt)cnt.textContent=sols.length;
     // Sonido + notificación solo en nuevas
-    if(prevSol>=0&&sols.length>prevSol){
+    if(prevSol>=0&&sols.length>prevSol&&serviciosActivos()){
       tonoP();
       mostrarNotiFloat('👤','Nueva solicitud de viaje',sols[0]?.origen+' → '+sols[0]?.destino);
     }
@@ -3710,7 +3732,7 @@ function escucharEncEnVia(){
     const cnt=document.getElementById('cntEnc');
     if(cnt)cnt.textContent=encs.length;
     // Sonido + notificación solo en nuevas
-    if(prevEnc>=0&&encs.length>prevEnc){
+    if(prevEnc>=0&&encs.length>prevEnc&&serviciosActivos()){
       tonoE();
       mostrarNotiFloat('📦','Nueva encomienda disponible',encs[0]?.descripcion+' → '+encs[0]?.destino);
     }
@@ -3740,7 +3762,7 @@ window.aceptarViajeRapido=async(id,tel,nombre,origen,destino,salidaId)=>{
   try{
     await updateDoc(doc(db,'ciudades',ciudad,'solicitudes',id),{
       estado:'aceptada',conductorId:U.uid,conductorNombre:U.nombre,conductorTel:U.telefono
-    });
+    });await cobrarServicio('viaje');
     // Si el pasajero pidió el cupo de una salida publicada, se descuenta ahí también
     if(salidaId){
       try{
@@ -3766,19 +3788,14 @@ window.aceptarViajeRapido=async(id,tel,nombre,origen,destino,salidaId)=>{
 
 // Tomar encomienda — con crédito y WhatsApp
 window.tomarEncRapido=async(id,telRemitente,desc)=>{
-  if((U.creditos||0)<1){toast('💰 Sin créditos — recarga por WhatsApp','warning');return;}
   const ciudad=U.ciudad.toLowerCase();
   const btn=event?.target;if(btn){btn.disabled=true;btn.textContent='Procesando...';}
   try{
     await updateDoc(doc(db,'ciudades',ciudad,'encomiendas',id),{
       estado:'en_camino',conductorId:U.uid,conductorNombre:U.nombre,conductorTel:U.telefono
     });
-    const nc=(U.creditos||0)-1;U.creditos=nc;
-    await updateDoc(doc(db,'ciudades',ciudad,'usuarios',U.uid),{creditos:nc});
-    guardarSesion(U);
-    document.getElementById('credSaldo').textContent=nc;
-    document.getElementById('pCred2').textContent=nc+' créditos';
-    mostrarConfirmacion('📦','¡Encomienda tomada!','1 crédito descontado');
+    const cb=await cobrarServicio('enc');
+    mostrarConfirmacion('📦','¡Encomienda tomada!',cb?fmtCred(cb)+' crédito(s) descontado(s)':'Contacta al remitente');
     if(navigator.vibrate)navigator.vibrate([100,50,200]);
     const msg=`📦 *RUTA LIBRE* — ¡Tu encomienda fue tomada!\n\n`+
       `✅ Conductor: *${U.nombre}*\n`+
@@ -3885,6 +3902,142 @@ function escucharMisEncomiendas(){
     });
   });
 }
+
+
+// ══ v25 · Tarjetas de servicios del pasajero ══
+let _pasSols=[],_pasEncs=[],_pasListo={s:false,e:false};const _notiHechas=new Set();
+function escucharMisServiciosPas(){
+  if(!U||U.rol==='conductor')return;
+  const c=U.ciudad.toLowerCase();
+  const avisos=(snap,listo,fn)=>{if(!listo)return;snap.docChanges().forEach(ch=>{if(ch.type==='added'||ch.type==='modified')fn(ch.doc.data(),ch.doc.id);});};
+  onSnapshot(query(collection(db,'ciudades',c,'solicitudes'),where('pasajeroId','==',U.uid)),snap=>{
+    avisos(snap,_pasListo.s,(d,id)=>{
+      const k=id+'|'+d.estado+'|'+(d.conductorCerca?1:0);if(_notiHechas.has(k))return;
+      if(d.estado==='aceptada'&&d.conductorNombre){_notiHechas.add(k);
+        if(d.conductorCerca){mostrarConfirmacion('📍','¡Tu conductor está cerca!',d.conductorNombre+' llega en pocos minutos');}
+        else mostrarConfirmacion('🚗','¡Viaje aceptado!','El conductor '+d.conductorNombre+' viene por ti');
+        if(navigator.vibrate)navigator.vibrate([200,100,200,100,400]);tonoP();}
+    });
+    _pasListo.s=true;_pasSols=snap.docs.map(d=>({id:d.id,...d.data()}));pintarServiciosPas();
+  },e=>console.warn('Mis viajes',e));
+  onSnapshot(query(collection(db,'ciudades',c,'encomiendas'),where('remitenteId','==',U.uid)),snap=>{
+    avisos(snap,_pasListo.e,(d,id)=>{
+      const k=id+'|'+d.estado+'|'+(d.conductorCerca?1:0);if(_notiHechas.has(k))return;
+      if(d.estado==='en_camino'&&d.conductorNombre){_notiHechas.add(k);
+        mostrarConfirmacion(d.conductorCerca?'📍':'📦',d.conductorCerca?'¡Tu conductor está cerca!':'¡Encomienda tomada!',d.conductorNombre+(d.conductorCerca?' llega en pocos minutos':' llevará tu envío a '+d.destino));
+        if(navigator.vibrate)navigator.vibrate([150,80,300]);tonoE();}
+      else if(d.estado==='entregado'){_notiHechas.add(k);mostrarConfirmacion('✅','¡Encomienda entregada!','Tu envío llegó a '+d.destino);}
+    });
+    _pasListo.e=true;_pasEncs=snap.docs.map(d=>({id:d.id,...d.data()}));pintarServiciosPas();
+  },e=>console.warn('Mis envíos',e));
+}
+function pintarServiciosPas(){
+  const g=id=>document.getElementById(id);if(!g('svcTrans'))return;
+  const cond=U?.rol==='conductor';
+  const viaje=_pasSols.find(s=>s.activa&&s.estado!=='cancelada');
+  const envio=_pasEncs.find(e=>e.activa&&e.estado!=='cancelado'&&e.estado!=='entregado');
+  const nV=_pasSols.length,nE=_pasEncs.length;
+  const pon=(p,sv,est,btn,n,pill,item,wsp)=>{
+    const card=g('svc'+p),on=!!item&&!cond;
+    card.classList.toggle('act',on&&item.estado!=='esperando');card.classList.toggle('esp',on&&item.estado==='esperando');
+    g('svc'+p+'Est').innerHTML=est;g('svc'+p+'Btn').textContent=btn;
+    g('svc'+p+'N').textContent=n?' ('+n+')':'';
+    const pl=g('svc'+p+'Pill');pl.style.display=pill?'inline-block':'none';pl.textContent=pill||'';
+    pl.className='svc-pill '+(on&&item.estado!=='esperando'?'act':'esp');
+    const w=g('svc'+p+'Wsp');const tel=on&&item.conductorTel;
+    w.style.display=tel?'':'none';w.onclick=tel?()=>wspDirecto(item.conductorTel):null;
+  };
+  if(cond){
+    pon('Trans',0,'Pasajeros que esperan un viaje en tu ruta','🚗 Ver solicitudes','',null,null);
+    pon('Enc',0,'Paquetes disponibles para llevar','📦 Ver encomiendas','',null,null);
+    g('svcTransN').textContent='';g('svcEncN').textContent='';
+    return;
+  }
+  if(viaje){
+    const acp=viaje.estado==='aceptada';
+    pon('Trans',0,'<b>'+(viaje.origen||'')+' → '+(viaje.destino||'')+'</b><br>'+(acp?'🚗 '+(viaje.conductorNombre||'Conductor')+' va por ti'+(viaje.conductorCerca?' · <b>¡ya está cerca!</b>':''):'⏳ Buscando conductor…'),'👁 Ver mi viaje',nV,acp?(viaje.conductorCerca?'CERCA':'EN CAMINO'):'BUSCANDO',viaje);
+  }else pon('Trans',0,nV?'Sin viajes activos · '+nV+' realizado'+(nV>1?'s':''):'Solicita un viaje con conductores de la ruta','🚗 Pedir viaje',nV,null,null);
+  if(envio){
+    const cam=envio.estado==='en_camino';
+    pon('Enc',0,'<b>📦 '+(envio.descripcion||'Paquete')+'</b> → '+(envio.destino||'')+'<br>'+(cam?'🚗 '+(envio.conductorNombre||'Conductor')+' lo lleva'+(envio.conductorCerca?' · <b>¡ya está cerca!</b>':''):'⏳ Buscando conductor…'),'👁 Ver mi envío',nE,cam?(envio.conductorCerca?'CERCA':'EN CAMINO'):'BUSCANDO',envio);
+  }else pon('Enc',0,nE?'Sin envíos activos · '+nE+' enviado'+(nE>1?'s':''):'Envía paquetes con conductores de confianza','📦 Enviar paquete',nE,null,null);
+}
+window.abrirServicio=k=>{
+  const cond=U?.rol==='conductor';
+  if(k==='transporte'||k==='transporte-lista'){
+    const hay=_pasSols.some(s=>s.activa&&s.estado!=='cancelada');
+    if(!cond&&k==='transporte'&&!hay){abrirModalSolicitarViaje();return;}
+    navGo('pPas','nPas');switchPasTab(cond?'solicitudes':'mias');
+  }else if(k==='encomiendas'||k==='encomiendas-lista'){
+    const hay=_pasEncs.some(e=>e.activa&&e.estado!=='cancelado'&&e.estado!=='entregado');
+    if(!cond&&k==='encomiendas'&&!hay){abrirM('mEnc');return;}
+    navGo('pEnc','nEnc');switchEncTab(cond?'disponibles':'mias');
+  }else if(k==='chat'){navGo('pChat','nChat');abrirChat();}
+};
+
+// ══ v25 · Cobro por servicios (solo conductores de la ruta Tauramena–Aguazul–Yopal) ══
+const fmtCred=n=>{n=Math.round((+n||0)*100)/100;return Number.isInteger(n)?String(n):String(n);};
+function cobroAplica(){return !!U&&U.rol==='conductor'&&CIUDADES_RUTA.includes((U.ciudad||'').toLowerCase())&&(CFG.cobroModo==='creditos'||CFG.cobroModo==='suscripcion');}
+function costoServicio(t){const v=t==='viaje'?CFG.credViaje:CFG.credEnc;return Number.isFinite(+v)&&v!==''&&v!=null?+v:(t==='viaje'?1:0.5);}
+function estadoCobro(t){
+  if(!cobroAplica())return{ok:true,costo:0};
+  if(!U.cobroActivo)return{ok:false,msg:'🔒 Tus servicios de pasajeros y encomiendas están apagados. Escríbenos por WhatsApp para activarlos.'};
+  if(CFG.cobroModo==='suscripcion'){
+    if((U.suscHasta||0)>Date.now())return{ok:true,costo:0};
+    return{ok:false,msg:'⏰ Tu suscripción mensual venció. Renueva por WhatsApp para volver a recibir y tomar servicios.'};
+  }
+  const c=costoServicio(t);
+  if((U.creditos||0)+1e-9<c)return{ok:false,msg:'💰 Sin créditos suficientes (este servicio cuesta '+fmtCred(c)+'). Recarga por WhatsApp.'};
+  return{ok:true,costo:c};
+}
+function serviciosActivos(){return estadoCobro('viaje').ok||estadoCobro('enc').ok;}
+async function cobrarServicio(t){
+  try{
+    const e=estadoCobro(t);if(!e.costo)return 0;
+    const nc=Math.max(0,Math.round(((U.creditos||0)-e.costo)*100)/100);U.creditos=nc;
+    await updateDoc(doc(db,'ciudades',U.ciudad.toLowerCase(),'usuarios',U.uid),{creditos:nc});
+    guardarSesion(U);pintarCreditos();pintarBannerCobro();
+    return e.costo;
+  }catch(err){console.warn('Cobro',err);return 0;}
+}
+function pintarCreditos(){
+  if(!U)return;
+  const big=document.getElementById('credSaldo'),p2=document.getElementById('pCred2'),lbl=document.getElementById('credLbl'),info=document.getElementById('credInfo');
+  const c=fmtCred(U.creditos||0);
+  const modo=cobroAplica()?CFG.cobroModo:'libre';
+  const f=U.suscHasta?new Date(U.suscHasta).toLocaleDateString('es-CO'):'—';
+  if(modo==='suscripcion'){
+    const ok=!!U.cobroActivo&&(U.suscHasta||0)>Date.now();
+    if(big)big.textContent=ok?'✅':'⏰';
+    if(lbl)lbl.textContent=!U.cobroActivo?'Servicios sin activar':ok?'Suscripción activa hasta '+f:'Suscripción vencida el '+f;
+    if(p2)p2.textContent=ok?'Suscripción hasta '+f:'Sin suscripción';
+    if(info)info.innerHTML='🗓 Pago único mensual'+(CFG.suscPrecio?': <strong style="color:var(--tp)">'+CFG.suscPrecio+'</strong>':'')+'<br>✅ Con la suscripción activa recibes avisos y tomas viajes y encomiendas sin límite.<br>⛔ Sin suscripción se apagan los avisos de servicios (los avisos de retenes siguen para todos).';
+  }else if(modo==='creditos'){
+    if(big)big.textContent=c;
+    if(lbl)lbl.textContent=U.cobroActivo?'créditos disponibles':'Servicios sin activar';
+    if(p2)p2.textContent=c+' créditos'+(U.cobroActivo?'':' · sin activar');
+    if(info)info.innerHTML='🚗 Tomar un viaje de pasajero: <strong style="color:var(--tp)">'+fmtCred(costoServicio('viaje'))+' crédito(s)</strong><br>📦 Tomar una encomienda: <strong style="color:var(--tp)">'+fmtCred(costoServicio('enc'))+' crédito(s)</strong><br>📣 Los avisos de retenes siempre son gratis para todos.';
+  }else{
+    if(big)big.textContent=c;if(lbl)lbl.textContent='créditos disponibles';if(p2)p2.textContent=c+' créditos';
+    if(info)info.innerHTML='🎁 Por ahora los servicios de viajes y encomiendas no tienen costo.<br>📣 Anunciarse (mes): <strong style="color:var(--tp)">5 créditos</strong>';
+  }
+}
+function pintarBannerCobro(){
+  const b=document.getElementById('cobroBanner');if(!b)return;
+  if(!cobroAplica()){b.style.display='none';return;}
+  const ev=estadoCobro('viaje'),ee=estadoCobro('enc');
+  let html='',col='';
+  if(!ev.ok&&!ee.ok){html=(ev.msg||ee.msg)+' <button onclick="abrirWsp()" style="margin-left:6px;background:var(--wsp);color:#fff;border:none;border-radius:999px;padding:5px 12px;font-size:11px;font-weight:700;cursor:pointer">📲 WhatsApp</button>';col='239,68,68';}
+  else if(CFG.cobroModo==='creditos'&&(U.creditos||0)<costoServicio('viaje')*3){html='💰 Te quedan '+fmtCred(U.creditos||0)+' crédito(s). Recarga pronto para no perder servicios.';col='245,158,11';}
+  else if(CFG.cobroModo==='suscripcion'&&U.suscHasta&&U.suscHasta-Date.now()<3*86400000){html='🗓 Tu suscripción vence el '+new Date(U.suscHasta).toLocaleDateString('es-CO')+'. Renueva para no perder los servicios.';col='245,158,11';}
+  if(!html){b.style.display='none';return;}
+  b.style.display='block';b.style.background='rgba('+col+',.12)';b.style.border='1px solid rgba('+col+',.4)';b.innerHTML=html;
+}
+// Compuerta: antes de tomar un servicio se revisa que el conductor lo tenga activo
+['aceptarViaje','aceptarViajeDrawer','tomarViajeDrawer','aceptarViajeRapido'].forEach(n=>{const f=window[n];if(!f)return;window[n]=(...a)=>{const e=estadoCobro('viaje');if(!e.ok){toast(e.msg,'warning');return;}return f(...a);};});
+['tomarEnc','tomarEncDrawer','tomarEncRapido'].forEach(n=>{const f=window[n];if(!f)return;window[n]=(...a)=>{const e=estadoCobro('enc');if(!e.ok){toast(e.msg,'warning');return;}return f(...a);};});
+// Envío con un toque: al tocar el tipo de novedad se envía de una con el GPS actual
+window.sTipoRapido=t=>{sTipo(t);if(localStorage.getItem('rl_rapido')!=='0')setTimeout(()=>window.enviar(),120);};
 
 // ── AUTO EXPIRAR ALERTAS VIEJAS ──
 const alertasActivas=c=>query(collection(db,'ciudades',c,'alertas'),where('activa','==',true));

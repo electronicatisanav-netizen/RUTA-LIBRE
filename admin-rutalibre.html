@@ -302,6 +302,12 @@
             <option value="conductor">Conductores</option>
             <option value="pasajero">Pasajeros</option>
           </select>
+          <select class="inp" id="filtCobro" style="width:auto" onchange="filtrarUsuarios()">
+            <option value="">Todo el cobro</option>
+            <option value="on">💳 Activados</option>
+            <option value="off">🔒 Sin activar</option>
+            <option value="bajo">⚠️ Créditos bajos / vencidos</option>
+          </select>
           <input type="text" id="filtCiudadUsr" class="inp" placeholder="Ciudad..." style="width:140px" value="tauramena" oninput="cargarUsuarios()">
         </div>
         <button class="btn-s" style="margin-bottom:12px" onclick="cargarUsuarios()">↻ Actualizar</button>
@@ -313,6 +319,8 @@
           <button class="btn-sm" onclick="loteCambiarRol('pasajero')">👤 A pasajero</button>
           <button class="btn-sm" onclick="loteEstado(true)">🚫 Suspender</button>
           <button class="btn-sm v" onclick="loteEstado(false)">✅ Activar</button>
+          <button class="btn-sm v" onclick="loteCobro(true)">💳 Activar cobro</button>
+          <button class="btn-sm" onclick="loteCobro(false)">🔒 Apagar cobro</button>
           <button class="btn-sm r" id="loteBorrarBtn" onclick="loteEliminar(event)">🗑 Eliminar (doble clic)</button>
           <button class="btn-sm" style="margin-left:auto" onclick="loteLimpiar()">✕ Limpiar selección</button>
         </div>
@@ -329,13 +337,20 @@
           <div class="form-sec">🚗 Color del carrito</div>
           <p style="font-size:13px;color:var(--ts);margin-bottom:14px">Elige el color del carrito que aparece en toda la app</p>
           <div class="color-grid">
-            <div class="color-opt sel" style="background:rgba(239,68,68,0.15);border-color:var(--r)" id="col-r" onclick="selColor('#ef4444','col-r')"><span class="car-preview" style="filter:hue-rotate(0deg)">🚗</span></div>
-            <div class="color-opt" style="background:rgba(34,197,94,0.15)" id="col-v" onclick="selColor('#22c55e','col-v')"><span class="car-preview" style="filter:hue-rotate(120deg) saturate(1.2)">🚗</span></div>
-            <div class="color-opt" style="background:rgba(245,158,11,0.15)" id="col-a" onclick="selColor('#f59e0b','col-a')"><span class="car-preview" style="filter:hue-rotate(40deg) saturate(1.5)">🚗</span></div>
-            <div class="color-opt" style="background:rgba(59,130,246,0.15)" id="col-az" onclick="selColor('#3b82f6','col-az')"><span class="car-preview" style="filter:hue-rotate(220deg) saturate(1.2)">🚗</span></div>
-            <div class="color-opt" style="background:rgba(139,92,246,0.15)" id="col-p" onclick="selColor('#8b5cf6','col-p')"><span class="car-preview" style="filter:hue-rotate(270deg) saturate(1.2)">🚗</span></div>
+            <div class="color-opt sel" style="background:rgba(239,68,68,0.15);border-color:var(--r)" id="col-r" onclick="selColor('#ef4444','col-r')"><span class="car-preview"></span></div>
+            <div class="color-opt" style="background:rgba(34,197,94,0.15)" id="col-v" onclick="selColor('#22c55e','col-v')"><span class="car-preview"></span></div>
+            <div class="color-opt" style="background:rgba(245,158,11,0.15)" id="col-a" onclick="selColor('#f59e0b','col-a')"><span class="car-preview"></span></div>
+            <div class="color-opt" style="background:rgba(59,130,246,0.15)" id="col-az" onclick="selColor('#3b82f6','col-az')"><span class="car-preview"></span></div>
+            <div class="color-opt" style="background:rgba(139,92,246,0.15)" id="col-p" onclick="selColor('#8b5cf6','col-p')"><span class="car-preview"></span></div>
+          </div>
+          <div style="display:flex;align-items:center;gap:12px;margin:6px 0 14px;flex-wrap:wrap">
+            <label style="font-size:12px;color:var(--ts)">🎨 Otro color:</label>
+            <input type="color" id="colorCustom" value="#ef4444" style="width:54px;height:36px;border:none;background:none;cursor:pointer" oninput="selColorCustom(this.value)">
+            <span id="carVista" style="font-size:34px"></span>
+            <span style="font-size:12px;color:var(--tm)">Vista previa</span>
           </div>
           <button class="btn-p" style="max-width:200px" onclick="guardarColor()">💾 Aplicar color</button>
+          <div class="hint" style="margin-top:8px">Se guarda en la nube y cada celular lo recuerda; si lo ves igual, cierra y vuelve a abrir la app una vez.</div>
         </div>
 
         <div class="form-card">
@@ -394,6 +409,29 @@
             <div class="fg" style="grid-column:1/-1"><label>Mensaje pre-escrito</label><textarea id="cfgMsg" class="inp" rows="2" style="resize:vertical" placeholder="Hola, necesito información sobre RUTA LIBRE 👋"></textarea></div>
           </div>
           <button class="btn-p" style="max-width:180px" onclick="guardarWsp()">💾 Guardar</button>
+        </div>
+
+        <div class="form-card" style="border-color:rgba(34,197,94,.35)">
+          <div class="form-sec">💳 Cobro por servicios · ruta Tauramena–Aguazul–Yopal</div>
+          <p style="font-size:13px;color:var(--ts);margin-bottom:14px">Solo aplica a <b>conductores</b> de Tauramena, Aguazul y Yopal. Los avisos de retenes y reportes son gratis para todos, siempre.</p>
+          <div class="fgrid c2">
+            <div class="fg" style="grid-column:1/-1"><label>Modo de cobro</label>
+              <select id="cobModo" class="inp">
+                <option value="libre">🎁 Libre — sin cobro (todos reciben servicios)</option>
+                <option value="creditos">💰 Créditos — se descuenta por cada servicio tomado</option>
+                <option value="suscripcion">🗓 Suscripción mensual — paga y recibe avisos; si no paga se apagan</option>
+              </select></div>
+            <div class="fg"><label>Créditos por viaje de pasajero</label><input type="number" id="cobViaje" class="inp" value="1" min="0" step="0.25"></div>
+            <div class="fg"><label>Créditos por encomienda</label><input type="number" id="cobEnc" class="inp" value="0.5" min="0" step="0.25"></div>
+            <div class="fg"><label>Precio de la suscripción (texto)</label><input type="text" id="cobPrecio" class="inp" placeholder="Ej: $30.000 al mes" maxlength="40"></div>
+            <div class="fg"><label>Días por pago</label><input type="number" id="cobDias" class="inp" value="30" min="1" max="365"></div>
+          </div>
+          <div class="hint" style="margin-bottom:12px">En modo créditos o suscripción, cada conductor debe estar <b>activado</b> (botón 💳 en su tarjeta). Mientras esté en «Libre» nada cambia para nadie.</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn-p" style="max-width:180px" onclick="guardarCobro()">💾 Guardar cobro</button>
+            <button class="btn-sm v" onclick="activarCobroTodos(true)">✅ Activar a todos los conductores de la ruta</button>
+            <button class="btn-sm r" onclick="activarCobroTodos(false)">⛔ Apagar a todos</button>
+          </div>
         </div>
 
         <div class="form-card">
@@ -505,6 +543,27 @@
 </div>
 
 <!-- MODAL AGREGAR PUNTO -->
+<div class="mov" id="mCred">
+  <div class="mc">
+    <button class="mc-close" onclick="cerrarM('mCred')">✕</button>
+    <div class="mc-tit">💳 Créditos y suscripción</div>
+    <div class="mc-sub" id="credNom">—</div>
+    <div id="credEstado" style="font-size:13px;margin-bottom:12px"></div>
+    <div class="fg"><label>Cantidad (créditos o días de suscripción)</label><input type="number" id="credCant" class="inp" placeholder="Ej: 10" min="0" step="0.25"></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+      <button class="btn-sm v" onclick="credAccion('sumar')">➕ Sumar créditos</button>
+      <button class="btn-sm r" onclick="credAccion('restar')">➖ Restar</button>
+      <button class="btn-sm" onclick="credAccion('fijar')">🎯 Fijar saldo</button>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px">
+      <button class="btn-sm v" onclick="credAccion('susc')">🗓 Sumar días de suscripción (vacío = días por defecto)</button>
+      <button class="btn-sm r" onclick="credAccion('quitarSusc')">✖ Quitar suscripción</button>
+    </div>
+    <div class="form-sec" style="font-size:12px">🧾 Últimos movimientos</div>
+    <div id="credMovs" style="font-size:12px;color:var(--ts);line-height:1.7;max-height:160px;overflow:auto"></div>
+  </div>
+</div>
+
 <div class="mov" id="mPunto">
   <div class="mc">
     <button class="mc-close" onclick="cerrarM('mPunto')">✕</button>
@@ -877,11 +936,15 @@ window.filtrarUsuarios=()=>{
   const f=_todosUsuarios.filter(u=>{
     const matchQ=!q||(u.nombre||'').toLowerCase().includes(q)||(u.telefono||'').includes(q);
     const matchR=!rol||u.rol===rol;
-    return matchQ&&matchR;
+    const fc=document.getElementById('filtCobro').value;
+    const matchC=!fc||(fc==='on'&&u.cobroActivo)||(fc==='off'&&!u.cobroActivo)||(fc==='bajo'&&u.rol==='conductor'&&(((u.creditos||0)<1&&!(u.suscHasta>Date.now()))));
+    return matchQ&&matchR&&matchC;
   });
+  const cs=_todosUsuarios.filter(u=>u.rol==='conductor');
+  const resumen=`<div style="font-size:12px;color:var(--ts);margin-bottom:12px">👥 ${_todosUsuarios.length} usuarios · 🚗 ${cs.length} conductores · 💳 ${cs.filter(u=>u.cobroActivo).length} con cobro activado · 🗓 ${cs.filter(u=>u.suscHasta>Date.now()).length} suscritos · 💰 ${cs.reduce((a,u)=>a+(u.creditos||0),0)} créditos en circulación</div>`;
   const c=document.getElementById('usuariosLista');
   if(!f.length){c.innerHTML='<div class="empty"><div class="eico">📭</div><p>Sin usuarios encontrados</p></div>';return;}
-  c.innerHTML=f.map(u=>`
+  c.innerHTML=resumen+f.map(u=>`
     <div class="card">
       <div class="card-h">
         <div style="display:flex;align-items:flex-start;gap:10px">
@@ -894,14 +957,15 @@ window.filtrarUsuarios=()=>{
         <span class="badge ${u.rol==='conductor'?'v':'i'}">${u.rol==='conductor'?'🚗 Conductor':'👤 Pasajero'}</span>
       </div>
       <div style="font-size:12px;color:var(--ts);margin-bottom:10px">
-        ⭐ ${u.estrellas||5}/5 · 💰 ${u.creditos||0} créditos · ${u.bloqueado?'🚫 Suspendido':u.inactivo?'😴 Inactivo':'🟢 Activo'}
+        ⭐ ${u.estrellas||5}/5 · 💰 ${u.creditos||0} créditos · ${u.cobroActivo?'💳 Cobro activo':'🔒 Sin activar'}${u.suscHasta>Date.now()?' · 🗓 hasta '+new Date(u.suscHasta).toLocaleDateString('es-CO'):''} · ${u.bloqueado?'🚫 Suspendido':u.inactivo?'😴 Inactivo':'🟢 Activo'}
       </div>
       <div class="card-acciones">
         ${u.rol==='pasajero'?`<button class="btn-sm v" onclick="cambiarRol('${u.id}','conductor','${u.ciudad?.toLowerCase()||'tauramena'}')">→ Conductor</button>`:`<button class="btn-sm" onclick="cambiarRol('${u.id}','pasajero','${u.ciudad?.toLowerCase()||'tauramena'}')">→ Pasajero</button>`}
         ${u.bloqueado
           ?`<button class="btn-sm v" onclick="desbloquearUsuario('${u.id}','${u.ciudad?.toLowerCase()||'tauramena'}')">✅ Activar</button>`
           :`<button class="btn-sm r" onclick="bloquearUsuario('${u.id}','${u.ciudad?.toLowerCase()||'tauramena'}')">🚫 Suspender</button>`}
-        <button class="btn-sm" onclick="abrirRecargaCreditos('${u.id}','${u.ciudad?.toLowerCase()||'tauramena'}','${u.nombre}',${u.creditos||0})">💰 Créditos</button>
+        <button class="btn-sm ${u.cobroActivo?'v':''}" onclick="toggleCobro('${u.id}','${u.ciudad?.toLowerCase()||'tauramena'}',${!u.cobroActivo})">${u.cobroActivo?'💳 Cobro ON':'🔒 Activar cobro'}</button>
+        <button class="btn-sm" onclick="abrirRecargaCreditos('${u.id}','${u.ciudad?.toLowerCase()||'tauramena'}')">💰 Créditos / suscripción</button>
         <button class="btn-sm ${u.sospechoso?'':'r'}" onclick="toggleSospechoso('${u.id}','${u.ciudad?.toLowerCase()||'tauramena'}',${!u.sospechoso})">${u.sospechoso?'✅ Quitar marca':'🚩 Sospechoso'}</button>
         <button class="btn-sm r" style="background:rgba(239,68,68,0.2)" ondblclick="eliminarUsuario('${u.id}','${u.ciudad?.toLowerCase()||'tauramena'}','${u.nombre}')" onclick="toast('🗑 Doble clic para confirmar eliminación','warning')">🗑 Eliminar (doble clic)</button>
       </div>
@@ -920,6 +984,10 @@ window.toggleSeleccionUsr=(uid,ciudad,checked)=>{
   const bar=document.getElementById('loteBar');
   document.getElementById('loteCount').textContent=_seleccionUsr.size;
   bar.style.display=_seleccionUsr.size?'flex':'none';
+};
+window.loteCobro=async valor=>{
+  try{await Promise.all([..._seleccionUsr].map(k=>{const[u,c]=k.split('|');return updateDoc(doc(db,'ciudades',c,'usuarios',u),{cobroActivo:valor});}));toast(valor?'💳 Cobro activado en los seleccionados':'🔒 Cobro apagado en los seleccionados');cargarUsuarios();}
+  catch(e){toast('❌ '+e.message,'error');}
 };
 window.loteLimpiar=()=>{_seleccionUsr.clear();document.getElementById('loteBar').style.display='none';filtrarUsuarios();};
 window.loteCambiarRol=async(rol)=>{
@@ -966,19 +1034,86 @@ window.eliminarUsuario=async(uid,ciudad,nombre)=>{
     toast(`🗑 ${nombre} eliminado de la plataforma`);cargarUsuarios();
   }catch(e){toast('❌ '+e.message,'error');}
 };
-window.abrirRecargaCreditos=(uid,ciudad,nombre,actual)=>{
-  const cant=prompt(`💰 Recargar créditos a ${nombre}\nSaldo actual: ${actual} créditos\n\n¿Cuántos créditos agregar?`);
-  if(!cant||isNaN(parseInt(cant))||parseInt(cant)<=0)return;
-  const suma=parseInt(cant);
-  updateDoc(doc(db,'ciudades',ciudad,'usuarios',uid),{creditos:actual+suma})
-    .then(()=>{toast(`✅ +${suma} créditos a ${nombre}. Nuevo saldo: ${actual+suma}`);cargarUsuarios();})
-    .catch(e=>toast('❌ '+e.message,'error'));
+window.toggleCobro=async(uid,ciudad,valor)=>{
+  try{await updateDoc(doc(db,'ciudades',ciudad,'usuarios',uid),{cobroActivo:valor});toast(valor?'💳 Cobro activado: ya participa en servicios':'🔒 Cobro apagado: no recibe ni toma servicios');cargarUsuarios();}
+  catch(e){toast('❌ '+e.message,'error');}
+};
+window.activarCobroTodos=async valor=>{
+  if(!confirm(valor?'¿Activar el cobro a TODOS los conductores de Tauramena, Aguazul y Yopal?':'¿Apagar el cobro de TODOS los conductores de la ruta? No recibirán servicios mientras el modo no sea «Libre».'))return;
+  let n=0;
+  try{
+    for(const c of ['tauramena','aguazul','yopal']){
+      const sn=await getDocs(query(collection(db,'ciudades',c,'usuarios'),where('rol','==','conductor')));
+      await Promise.all(sn.docs.filter(d=>!!d.data().cobroActivo!==valor).map(async d=>{await updateDoc(d.ref,{cobroActivo:valor});n++;}));
+    }
+    toast((valor?'✅ Activados: ':'⛔ Apagados: ')+n+' conductores');cargarUsuarios();
+  }catch(e){toast('❌ '+e.message,'error');}
+};
+window.guardarCobro=async()=>{
+  const num=(id,d)=>{const v=parseFloat(document.getElementById(id).value);return Number.isFinite(v)&&v>=0?v:d;};
+  try{
+    await setDoc(doc(db,'config','plataforma'),{cobroModo:document.getElementById('cobModo').value,credViaje:num('cobViaje',1),credEnc:num('cobEnc',0.5),suscPrecio:document.getElementById('cobPrecio').value.trim(),suscDias:Math.max(1,Math.round(num('cobDias',30)))},{merge:true});
+    toast('💳 Cobro guardado. Se aplica de inmediato en los celulares');
+  }catch(e){toast('❌ '+e.message,'error');}
+};
+let _credU=null;
+window.abrirRecargaCreditos=async(uid,ciudad)=>{
+  const u=_todosUsuarios.find(x=>x.id===uid);if(!u)return;
+  _credU={uid,ciudad,u};
+  document.getElementById('credNom').textContent=u.nombre||'—';
+  pintarCredPanel();
+  document.getElementById('credCant').value='';
+  abrirM('mCred');
+  cargarMovs();
+};
+function pintarCredPanel(){
+  const {u}=_credU;
+  const vig=u.suscHasta>Date.now();
+  document.getElementById('credEstado').innerHTML=`💰 <b>${u.creditos||0}</b> créditos · ${u.cobroActivo?'💳 cobro activo':'🔒 sin activar'} · ${vig?'🗓 suscrito hasta <b>'+new Date(u.suscHasta).toLocaleDateString('es-CO')+'</b>':'sin suscripción vigente'}`;
+}
+async function cargarMovs(){
+  const box=document.getElementById('credMovs');box.textContent='Cargando…';
+  try{
+    const sn=await getDocs(collection(db,'ciudades',_credU.ciudad,'usuarios',_credU.uid,'movs'));
+    const l=sn.docs.map(d=>d.data()).sort((a,b)=>(b.t||0)-(a.t||0)).slice(0,10);
+    box.innerHTML=l.length?l.map(m=>`<div>${new Date(m.t).toLocaleString('es-CO',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})} · ${m.det} <span style="color:var(--tm)">→ saldo ${m.saldo}</span></div>`).join(''):'Sin movimientos registrados';
+  }catch(e){box.textContent='No se pudo leer el historial';}
+}
+window.credAccion=async tipo=>{
+  if(!_credU)return;
+  const {uid,ciudad,u}=_credU,cant=parseFloat(document.getElementById('credCant').value);
+  const upd={};let det='';
+  const act=u.creditos||0;
+  if(['sumar','restar','fijar'].includes(tipo)){
+    if(!Number.isFinite(cant)||cant<0||(tipo!=='fijar'&&cant===0)){toast('⚠️ Escribe una cantidad válida','warning');return;}
+    const nuevo=Math.max(0,Math.round((tipo==='sumar'?act+cant:tipo==='restar'?act-cant:cant)*100)/100);
+    upd.creditos=nuevo;det=tipo==='sumar'?`+${cant} créditos (recarga)`:tipo==='restar'?`−${cant} créditos (ajuste)`:`Saldo fijado en ${cant}`;
+  }else if(tipo==='susc'||tipo==='quitarSusc'){
+    if(tipo==='susc'){
+      const dias=Math.max(1,parseInt(cant)||parseInt(document.getElementById('cobDias').value)||30);
+      const base=u.suscHasta>Date.now()?u.suscHasta:Date.now();
+      upd.suscHasta=base+dias*86400000;upd.cobroActivo=true;det=`Suscripción +${dias} días (hasta ${new Date(upd.suscHasta).toLocaleDateString('es-CO')})`;
+    }else{upd.suscHasta=0;det='Suscripción retirada';}
+  }
+  try{
+    await updateDoc(doc(db,'ciudades',ciudad,'usuarios',uid),upd);
+    Object.assign(u,upd);
+    await addDoc(collection(db,'ciudades',ciudad,'usuarios',uid,'movs'),{t:Date.now(),det,saldo:u.creditos||0});
+    toast('✅ '+det);pintarCredPanel();cargarMovs();filtrarUsuarios();
+  }catch(e){toast('❌ '+e.message,'error');}
 };
 
 // ── APARIENCIA ──
 let _colorSelId='col-r';
+setTimeout(()=>{try{pintarCarros();}catch(e){}},0);
+const carSVG=c=>`<svg viewBox="0 0 64 36" style="width:1.55em;height:.9em;vertical-align:-.12em" aria-hidden="true"><path d="M4 24c0-3 1-5 4-6l8-1 6-9c1-1.5 2.5-2 4-2h16c2 0 3.5.8 4.6 2.2L51 17l6 1.5c3 .8 4 2.5 4 5.5v3c0 1.2-.8 2-2 2H6c-1.2 0-2-.8-2-2z" fill="${c}"/><path d="M23 10.5h9v6.5H18.5zM35 10.5h8.5l4.5 6.5H35z" fill="#cfe8ff" opacity=".9"/><circle cx="17" cy="29" r="6" fill="#111"/><circle cx="17" cy="29" r="2.6" fill="#bbb"/><circle cx="47" cy="29" r="6" fill="#111"/><circle cx="47" cy="29" r="2.6" fill="#bbb"/></svg>`;
+function pintarCarros(){
+  [['col-r','#ef4444'],['col-v','#22c55e'],['col-a','#f59e0b'],['col-az','#3b82f6'],['col-p','#8b5cf6']].forEach(([id,c])=>{const e=document.querySelector('#'+id+' .car-preview');if(e)e.innerHTML=carSVG(c);});
+  const v=document.getElementById('carVista');if(v)v.innerHTML=carSVG(_colorSel);
+}
+window.selColorCustom=hex=>{_colorSel=hex;document.querySelectorAll('.color-opt').forEach(el=>el.classList.remove('sel'));pintarCarros();};
 window.selColor=(hex,id)=>{
-  _colorSel=hex;_colorSelId=id;
+  _colorSel=hex;_colorSelId=id;const cc=document.getElementById('colorCustom');if(cc)cc.value=hex;pintarCarros();
   document.querySelectorAll('.color-opt').forEach(el=>el.classList.remove('sel'));
   document.getElementById(id).classList.add('sel');
 };
@@ -986,7 +1121,7 @@ window.selColor=(hex,id)=>{
 window.guardarColor=async()=>{
   try{
     await setDoc(doc(db,'config','plataforma'),{carColor:_colorSel},{merge:true});
-    toast('🎨 Color del carrito actualizado en todos los dispositivos');
+    toast('🎨 Color '+_colorSel+' guardado: se aplica en todos los dispositivos');
   }catch(e){toast('❌ '+e.message,'error');}
 };
 
@@ -1094,7 +1229,7 @@ async function cargarConfigActual(){
       const d=snap.data();
       if(d.wspAdmin)document.getElementById('cfgWsp').value=d.wspAdmin;
       if(d.wspMensaje)document.getElementById('cfgMsg').value=d.wspMensaje;
-      if(d.creditosBienvenida)document.getElementById('cfgCred').value=d.creditosBienvenida;
+      if(d.creditosBienvenida!=null)document.getElementById('cfgCred').value=d.creditosBienvenida;
       if(d.franjaTexto)document.getElementById('franjaTexto').value=d.franjaTexto;
       if(d.franjaActiva)document.getElementById('togFranja').checked=d.franjaActiva;
       if(d.tiempoSinConfirmar)document.getElementById('cfgT1').value=d.tiempoSinConfirmar;
@@ -1102,8 +1237,15 @@ async function cargarConfigActual(){
       if(d.confirmsParaLibre)document.getElementById('cfgT3').value=d.confirmsParaLibre;
       if(d.carColor){
         const m={'#ef4444':'col-r','#22c55e':'col-v','#f59e0b':'col-a','#3b82f6':'col-az','#8b5cf6':'col-p'};
-        if(m[d.carColor]){document.querySelectorAll('.color-opt').forEach(el=>el.classList.remove('sel'));document.getElementById(m[d.carColor])?.classList.add('sel');_colorSel=d.carColor;}
+        document.querySelectorAll('.color-opt').forEach(el=>el.classList.remove('sel'));
+        if(m[d.carColor])document.getElementById(m[d.carColor])?.classList.add('sel');
+        _colorSel=d.carColor;const cc=document.getElementById('colorCustom');if(cc)cc.value=d.carColor;pintarCarros();
       }
+      if(d.cobroModo)document.getElementById('cobModo').value=d.cobroModo;
+      if(d.credViaje!=null)document.getElementById('cobViaje').value=d.credViaje;
+      if(d.credEnc!=null)document.getElementById('cobEnc').value=d.credEnc;
+      if(d.suscPrecio)document.getElementById('cobPrecio').value=d.suscPrecio;
+      if(d.suscDias)document.getElementById('cobDias').value=d.suscDias;
     }
   }catch(e){}
 }
@@ -1117,7 +1259,7 @@ window.guardarWsp=async()=>{
 };
 
 window.guardarCreditos=async()=>{
-  const c=parseInt(document.getElementById('cfgCred').value)||10;
+  const v=parseFloat(document.getElementById('cfgCred').value);const c=Number.isFinite(v)&&v>=0?v:10;
   try{await setDoc(doc(db,'config','plataforma'),{creditosBienvenida:c},{merge:true});toast('💰 Créditos actualizados');}
   catch(e){toast('❌ '+e.message,'error');}
 };
@@ -1157,6 +1299,7 @@ window.activarSrv=async k=>{
 };
 
 // ── MODAL Y TOAST ──
+window.abrirM=id=>document.getElementById(id).classList.add('open');
 window.cerrarM=id=>document.getElementById(id).classList.remove('open');
 document.querySelectorAll('.mov').forEach(m=>m.addEventListener('click',function(e){if(e.target===this)this.classList.remove('open');}));
 

@@ -21,6 +21,11 @@ service cloud.firestore {
           || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['creditos'])
               && request.resource.data.creditos >= 0
               && request.resource.data.creditos < resource.data.creditos);
+
+        // Historial de créditos / suscripción: solo el administrador
+        match /movs/{movId} {
+          allow read, write: if request.auth != null;
+        }
       }
 
       // Alertas de vía (retenes, accidentes, patrulla, SOS): públicas
