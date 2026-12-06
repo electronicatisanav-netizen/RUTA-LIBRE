@@ -604,6 +604,7 @@
     .btn-libre{width:calc(50% - 51px)}
     .btn-patrulla{position:fixed;bottom:144px;left:calc(50% - 27px);width:calc(50% - 51px);height:54px;background:linear-gradient(135deg,#2563eb,#1e3a8a);color:white;border:2px solid #93c5fd;border-radius:27px;display:none;align-items:center;justify-content:center;gap:6px;cursor:pointer;z-index:51;box-shadow:0 4px 20px rgba(37,99,235,0.6);font-family:'Sora',sans-serif;font-size:13px;font-weight:800;padding:0 4px}
     .btn-patrulla.show{display:flex}
+    body:not(.es-conductor) #pIni{padding-bottom:230px}
     body.es-conductor #nChat,body.es-conductor #nHist{display:flex}
     body.es-conductor #btnBackVia.show{display:flex!important}
     /* El conductor ya no navega entre ciudades */
@@ -1100,9 +1101,9 @@
   <div class="ct-sub" id="ctSub"></div>
 </div>
 
-  <button class="btn-ret co" id="btnRet" onclick="abrirModal()">🚨 Reportar novedad</button>
-  <button class="btn-libre co" id="btnLibre" onclick="viaLibreAqui()"><span class="bl-ico">✅</span>Vía libre</button>
-  <button class="btn-patrulla co" id="btnPatrulla" onclick="alertaPatrulla()" aria-label="Alertar patrulla de policía aquí"><span class="bp-ico">🚓</span>Patrulla</button>
+  <button class="btn-ret" id="btnRet" onclick="abrirModal()">🚨 Reportar novedad</button>
+  <button class="btn-libre" id="btnLibre" onclick="viaLibreAqui()"><span class="bl-ico">✅</span>Vía libre</button>
+  <button class="btn-patrulla" id="btnPatrulla" onclick="alertaPatrulla()" aria-label="Alertar patrulla de policía aquí"><span class="bp-ico">🚓</span>Patrulla</button>
   <button class="btn-sos co" id="btnSOS" onclick="activarSOS()">🆘<span>SOS</span></button>
   <button class="wsp-fl" id="wspFl" onclick="abrirWsp()"><svg width="24" height="24" viewBox="0 0 24 24" fill="white"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347"/><path d="M12 0C5.373 0 0 5.373 0 12c0 2.127.558 4.126 1.535 5.856L0 24l6.335-1.502A11.95 11.95 0 0012 24c6.627 0 12-5.373 12-12S18.627 0 12 0zm0 21.818a9.818 9.818 0 01-5.006-1.371l-.36-.214-3.733.885.918-3.638-.234-.374A9.768 9.768 0 012.182 12C2.182 6.57 6.57 2.182 12 2.182S21.818 6.57 21.818 12 17.43 21.818 12 21.818z"/></svg></button>
   <!-- HISTORIAL V3 -->
@@ -2340,7 +2341,7 @@ function iniciarProximidad(){
   setTimeout(enviarColaP,2000); // reportes que quedaron pendientes
   escucharRespaldo();
   if(vigiaProx!=null||!navigator.geolocation)return;
-  vigiaProx=navigator.geolocation.watchPosition(p=>{if(p.coords.accuracy>200)return;miPos={lat:p.coords.latitude,lng:p.coords.longitude,t:Date.now()};medirVelocidad(p.coords);escucharZona(miPos.lat,miPos.lng);revisarProximidad();},e=>console.warn('GPS proximidad',e.message),{enableHighAccuracy:true,maximumAge:3000});
+  vigiaProx=navigator.geolocation.watchPosition(p=>{if(p.coords.accuracy>200)return;miPos={lat:p.coords.latitude,lng:p.coords.longitude,t:Date.now()};medirVelocidad(p.coords);escucharZona(miPos.lat,miPos.lng);revisarProximidad();},e=>{console.warn('GPS proximidad',e.message);if(e.code===1)toast('📍 Activa el permiso de ubicación para recibir avisos de retén','warning');},{enableHighAccuracy:true,maximumAge:3000});
   setInterval(revisarProximidad,5000);
   mantenerPantalla();
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')mantenerPantalla();});
@@ -2377,11 +2378,23 @@ function vecesPorAvisar(lat,lng,cat,d){
   memoriaAvisos=l;try{localStorage.setItem('rl_avisos',JSON.stringify(l));}catch(e){}
   return veces;
 }
+// Volumen del aviso (0 a 100), recordado en el celular
+let volAviso=(()=>{try{const v=parseInt(localStorage.getItem('rl_volAviso'));return v>=0&&v<=100?v:100;}catch(e){return 100;}})();
+function guardarVolAviso(v){volAviso=v;try{localStorage.setItem('rl_volAviso',String(v));}catch(e){}}
+// Los celulares bloquean sonido y voz hasta que la persona toca la pantalla: se desbloquean con el primer toque
+let ctxAviso=null;
+function desbloquearAvisos(){
+  try{const C=window.AudioContext||window.webkitAudioContext;ctxAviso=ctxAviso||new C();ctxAviso.resume?.();}catch(e){}
+  try{const m=new SpeechSynthesisUtterance(' ');m.volume=0;window.speechSynthesis.speak(m);}catch(e){}
+  ['pointerdown','touchend','click','keydown'].forEach(ev=>document.removeEventListener(ev,desbloquearAvisos,true));
+}
+['pointerdown','touchend','click','keydown'].forEach(ev=>document.addEventListener(ev,desbloquearAvisos,true));
 function sirena(){
+  const vol=volAviso/100;if(vol<=0)return;
   try{
-    const C=window.AudioContext||window.webkitAudioContext,c=new C();
-    for(let i=0;i<6;i++){const o=c.createOscillator(),g=c.createGain();o.type='square';o.frequency.value=i%2?660:990;g.gain.value=.25;o.connect(g);g.connect(c.destination);o.start(c.currentTime+i*.25);o.stop(c.currentTime+i*.25+.23);}
-    setTimeout(()=>c.close(),2000);
+    const C=window.AudioContext||window.webkitAudioContext,c=ctxAviso||new C();c.resume?.();
+    for(let i=0;i<6;i++){const o=c.createOscillator(),g=c.createGain();o.type='square';o.frequency.value=i%2?660:990;g.gain.value=.4*vol;o.connect(g);g.connect(c.destination);o.start(c.currentTime+i*.25);o.stop(c.currentTime+i*.25+.23);}
+    if(c!==ctxAviso)setTimeout(()=>c.close(),2000);
   }catch(e){}
 }
 function avisarCercania(a,d,veces){
@@ -2392,11 +2405,28 @@ function avisarCercania(a,d,veces){
   document.getElementById('avisoProx')?.remove();
   const el=document.createElement('div');el.id='avisoProx';el.setAttribute('role','alert');
   el.style.cssText='position:fixed;top:12px;left:12px;right:12px;z-index:10000;background:#facc15;color:#111;border:4px solid #dc2626;border-radius:16px;padding:18px;text-align:center;font:800 18px Sora,sans-serif';
-  el.textContent='⚠️ Más adelante: '+que.toUpperCase()+' · '+d+' m'+(donde?' · '+a.punto:'');
-  el.onclick=()=>el.remove();document.body.appendChild(el);setTimeout(()=>el.remove(),12000);
+  const tx=document.createElement('div');tx.textContent='⚠️ Más adelante: '+que.toUpperCase()+' · '+d+' m'+(donde?' · '+a.punto:'');el.appendChild(tx);
+  let cierre=setTimeout(()=>el.remove(),12000);
+  // Parlante: al tocarlo se abre la barra de volumen (0 a 100)
+  const bv=document.createElement('button');bv.type='button';bv.setAttribute('aria-label','Volumen del aviso');
+  bv.style.cssText='margin-top:10px;background:#111;color:#fff;border:0;border-radius:20px;padding:6px 14px;font:800 16px Sora,sans-serif';
+  const fila=document.createElement('div');fila.style.cssText='display:none;align-items:center;gap:10px;margin-top:10px';
+  const rg=document.createElement('input');rg.type='range';rg.min=0;rg.max=100;rg.step=5;rg.value=volAviso;rg.style.cssText='flex:1;height:32px';
+  const nv=document.createElement('b');nv.style.cssText='min-width:44px;font-size:18px';
+  const ico=v=>v==0?'🔇':v<50?'🔉':'🔊';
+  const pinta=()=>{bv.textContent=ico(volAviso)+' '+volAviso;nv.textContent=volAviso;};pinta();
+  rg.oninput=()=>{guardarVolAviso(parseInt(rg.value));pinta();window.speechSynthesis?.cancel();};
+  rg.onchange=()=>{ // pequeña prueba de sonido al soltar la barra
+    if(volAviso>0&&'speechSynthesis' in window){const m=new SpeechSynthesisUtterance('Volumen '+volAviso);m.lang='es-CO';m.volume=volAviso/100;window.speechSynthesis.speak(m);}
+  };
+  bv.onclick=e=>{e.stopPropagation();clearTimeout(cierre);fila.style.display=fila.style.display==='none'?'flex':'none';};
+  fila.onclick=e=>e.stopPropagation();
+  fila.append(rg,nv);el.append(bv,fila);
+  el.onclick=()=>el.remove();document.body.appendChild(el);
   if('speechSynthesis' in window)setTimeout(()=>{
     window.speechSynthesis.cancel(); // nunca se acumulan mensajes en cola
-    for(let i=0;i<veces;i++){const m=new SpeechSynthesisUtterance('Atención. A '+d+' metros hay reporte de '+que.replace(/^una? /,'')+donde);m.lang='es-CO';window.speechSynthesis.speak(m);}
+    if(volAviso<=0)return;
+    for(let i=0;i<veces;i++){const m=new SpeechSynthesisUtterance('Atención. A '+d+' metros hay reporte de '+que.replace(/^una? /,'')+donde);m.lang='es-CO';m.volume=volAviso/100;window.speechSynthesis.speak(m);}
   },1600);
 }
 
@@ -2987,9 +3017,11 @@ window.navGo=(id,nid)=>{
   document.querySelectorAll('.nb').forEach(b=>b.classList.remove('on'));
   document.getElementById(id).classList.add('on');
   if(nid)document.getElementById(nid).classList.add('on');
-  const r=document.getElementById('btnRet');if(r)r.style.display=id==='pVia'&&U?.rol==='conductor'?'flex':'none';
-  const bl=document.getElementById('btnLibre');if(bl)bl.style.display=id==='pVia'&&U?.rol==='conductor'&&!inact?'flex':'none';
-  const bp=document.getElementById('btnPatrulla');if(bp)bp.style.display=id==='pVia'&&U?.rol==='conductor'&&!inact?'flex':'none';
+  // Conductor: pantalla La Vía. Pasajero: su pantalla de inicio. Los dos pueden reportar.
+  const veReportes=U?.rol==='conductor'?id==='pVia':id==='pIni';
+  const r=document.getElementById('btnRet');if(r)r.style.display=veReportes?'flex':'none';
+  const bl=document.getElementById('btnLibre');if(bl)bl.style.display=veReportes&&!inact?'flex':'none';
+  const bp=document.getElementById('btnPatrulla');if(bp)bp.style.display=veReportes&&!inact?'flex':'none';
   const ci=document.getElementById('chatInputArea');if(ci)ci.classList.toggle('show',id==='pChat');
   const wf=document.getElementById('wspFl');if(wf)wf.style.display=id==='pChat'?'none':'flex';
   chatAbierto=id==='pChat';
